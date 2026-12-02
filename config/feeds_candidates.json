@@ -1,0 +1,25 @@
+{
+ "note": "Candidate RSS feeds, tried by `run_job.py feeds_check` before any goes into feeds.json. No Russian state media and no Telegram.",
+ "feeds": [
+  {"name": "NRK Urix", "url": "https://www.nrk.no/urix/toppsaker.rss", "lang": "no"},
+  {"name": "LRT English", "url": "https://www.lrt.lt/en/news-in-english?rss", "lang": "en"},
+  {"name": "Notes from Poland", "url": "https://notesfrompoland.com/feed/", "lang": "en"},
+  {"name": "TVP World", "url": "https://tvpworld.com/rss", "lang": "en"},
+  {"name": "The Barents Observer", "url": "https://www.thebarentsobserver.com/rss", "lang": "en"},
+  {"name": "High North News", "url": "https://www.highnorthnews.com/en/rss.xml", "lang": "en"},
+  {"name": "Ukrainska Pravda (en)", "url": "https://www.pravda.com.ua/eng/rss/", "lang": "en"},
+  {"name": "Militarnyi (en)", "url": "https://militarnyi.com/en/feed/", "lang": "en"},
+  {"name": "Bellingcat", "url": "https://www.bellingcat.com/feed/", "lang": "en"},
+  {"name": "Breaking Defense", "url": "https://breakingdefense.com/feed/", "lang": "en"},
+  {"name": "Naval News", "url": "https://www.navalnews.com/feed/", "lang": "en"},
+  {"name": "UK Defence Journal", "url": "https://ukdefencejournal.org.uk/feed/", "lang": "en"},
+  {"name": "Euractiv", "url": "https://www.euractiv.com/feed/", "lang": "en"},
+  {"name": "OSW", "url": "https://www.osw.waw.pl/en/rss.xml", "lang": "en"},
+  {"name": "The Local Sweden", "url": "https://feeds.thelocal.com/rss/se", "lang": "en"},
+  {"name": "Helsinki Times", "url": "https://www.helsinkitimes.fi/?format=feed&type=rss", "lang": "en"},
+  {"name": "Euromaidan Press", "url": "https://euromaidanpress.com/feed/", "lang": "en"},
+  {"name": "Kyiv Independent (alt)", "url": "https://kyivindependent.com/rss/", "lang": "en"},
+  {"name": "France 24 (alt)", "url": "https://www.france24.com/en/rss", "lang": "en"},
+  {"name": "Svenska Yle", "url": "https://svenska.yle.fi/rss/utrikes", "lang": "sv"}
+ ]
+}

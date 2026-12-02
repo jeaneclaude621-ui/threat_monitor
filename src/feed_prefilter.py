@@ -362,12 +362,47 @@ def report():
         print(f"  missed {r['ts']} {r['thread_id']}: {r['classification']}")
 
 
+def check_feeds(feeds: list, label: str):
+    """Fetch each feed once and print what it gives: items, the newest and
+    how many from the last 24 hours and 7 days. Saves nothing."""
+    now = datetime.now()
+
+    def one(feed):
+        try:
+            req = urllib.request.Request(feed["url"], headers={"User-Agent": "Mozilla/5.0 threat-monitor"})
+            with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+                items = parse_feed(resp.read())
+            return feed, items, None
+        except Exception as e:
+            return feed, [], f"{type(e).__name__}: {str(e)[:90]}"
+
+    print(f"== {label}: {len(feeds)} feeds")
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        for feed, items, err in ex.map(one, feeds):
+            if err:
+                print(f"  FAIL {feed['name']:34} {err}")
+                continue
+            dates = [i["published"] for i in items if i.get("published")]
+            newest = max(dates) if dates else None
+            day = sum(1 for d in dates if (now - d).total_seconds() < 86400)
+            week = sum(1 for d in dates if (now - d).total_seconds() < 7 * 86400)
+            age = f"{(now - newest).total_seconds() / 3600:.0f} h" if newest else "no dates"
+            print(f"  OK   {feed['name']:34} items={len(items):3} 24h={day:3} 7d={week:3} newest={age}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--report", action="store_true", help="summarise the shadow record")
+    parser.add_argument("--check-feeds", action="store_true", help="fetch the configured and candidate feeds once and print what each gives")
     args = parser.parse_args()
     if args.report:
         report()
+        return
+    if args.check_feeds:
+        check_feeds(load_feeds(), "config/feeds.json")
+        cand = Path(__file__).resolve().parent.parent / "config" / "feeds_candidates.json"
+        if cand.exists():
+            check_feeds(json.load(open(cand, encoding="utf-8"))["feeds"], "config/feeds_candidates.json")
         return
     # A look from the command line leaves the feed status to the scheduled runs.
     for tid, d in check(load_state()["watchlist"], record_status=False)[0].items():
