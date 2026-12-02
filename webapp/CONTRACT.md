@@ -1339,3 +1339,14 @@ Service worker hm-v3.69.
   `.btn`, `.chip.big`, `.icon-btn`, `.head-link`, `.linkbtn` (not `.inline`), and the round
   `.ibox-chev`.
 - Fix: `whatsNewCard` no longer appends a `null` child (it showed the text "null").
+
+## Version 3.56: counts from satellite images on the forces map
+
+- `webapp/public/forces/observed.json` is hand-kept: `{observed: [{base (db_id or id), date
+  (of the image), counts {system id: "n"}, note?, source {outlet, url}, partisan}]}`. Open
+  analyses only (AviVector, AMK Mapping, Ukrainian and Western media); never Russian state
+  media or Telegram. Ukrainian sources carry `partisan: true` and show "partsinlaga".
+- `loadForceCatalogue()` reads it into `cat.observed` (newest per base). `baseKit()` sets
+  `obs`/`obsDate` per system and sorts those first; the card shows "satellit <month year>"
+  under the number, and a line with the image date, note and source under the list.
+  A Wikipedia count shows the year it refers to (`survey.as_of`).

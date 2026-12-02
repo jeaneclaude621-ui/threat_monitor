@@ -1,0 +1,19 @@
+{
+ "note": "Antal flygplan sedda på satellitbilder, från öppna analyser. Ögonblicksbilder: planen flyttas ofta mellan baser. Ukrainska källor är partsinlagor. Inga ryska källor eller Telegram. Lägg till en rad med datum för bilden, antal per system (id i systems.json) och länk.",
+ "observed": [
+  {"base": "morozovsk", "date": "2024-04-04", "counts": {"su-34": "26", "su-35s": "3"}, "note": "Su-30/35 i bilden; totalt 29 plan enligt även ISW.",
+   "source": {"outlet": "NV (Ukraina)", "url": "https://english.nv.ua/nation/morozovsk-29-su-34-and-su-35-aircraft-were-based-at-the-airfield-satellite-photos-50407537.html"}, "partisan": true},
+  {"base": "dzemgi-komsomolsk-na-amure", "date": "2026-02-09", "counts": {"su-57": "15", "su-35s": "18", "mig-31": "3"}, "note": "Su-35-siffran ifrågasatt: en del kan vara Su-30M2.",
+   "source": {"outlet": "AviVector (Ukraina)", "url": "https://x.com/avivector/status/2020954997861777416"}, "partisan": true},
+  {"base": "belaja", "date": "2026-02-23", "counts": {"tu-22m3": "ca 35", "tu-95ms": "3", "tu-160": "2", "il-78": "2"},
+   "source": {"outlet": "AviVector (Ukraina)", "url": "https://x.com/avivector/status/2025998339913687054"}, "partisan": true},
+  {"base": "olenja", "date": "2025-06-03", "counts": {"tu-22m3": "28"}, "note": "Två dagar efter drönaranfallet 1 juni 2025; fyra Tu-95MS förstörda på bilden.",
+   "source": {"outlet": "AviVector (Ukraina)", "url": "https://x.com/avivector/status/1930197847372083433"}, "partisan": true},
+  {"base": "sjajkovka", "date": "2025-05-28", "counts": {"tu-22m3": "6"},
+   "source": {"outlet": "AMK Mapping (Nya Zeeland)", "url": "https://x.com/AMK_Mapping_/status/1927869374167208366"}, "partisan": false},
+  {"base": "soltsy", "date": "2023-08-16", "counts": {"tu-22m3": "10"}, "note": "Före drönaranfallet i augusti 2023; planen flyttades sedan.",
+   "source": {"outlet": "Babel (Ukraina)", "url": "https://babel.ua/en/news/97654-intelligence-source-the-tu-22m3-was-destroyed-as-a-result-of-the-drone-attack-on-the-russian-soltsy-airfield"}, "partisan": true},
+  {"base": "marinovka", "date": "2024-08-19", "counts": {"su-34": "ca 15", "su-24m": "ca 14"},
+   "source": {"outlet": "Wikipedia (en), satellitbild", "url": "https://en.wikipedia.org/wiki/Marinovka_Air_Base"}, "partisan": false}
+ ]
+}

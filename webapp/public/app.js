@@ -2700,7 +2700,10 @@ let forceCatalogue = null;
 async function loadForceCatalogue() {
   if (forceCatalogue) return forceCatalogue;
   const get = (name) => fetch(`/forces/${name}.json`).then((r) => (r.ok ? r.json() : { [name]: [] })).catch(() => ({ [name]: [] }));
-  const [sys, units] = await Promise.all([get('systems'), get('units')]);
+  const [sys, units, obs] = await Promise.all([get('systems'), get('units'), get('observed')]);
+  // Version 3.56: counts seen on satellite images (forces/observed.json), newest per base.
+  const observed = new Map();
+  for (const o of (obs.observed || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)))) if (o.base && !observed.has(o.base)) observed.set(o.base, o);
   const systems = new Map((sys.systems || []).map((x) => [x.id, x]));
   const unitMap = new Map((units.units || []).map((x) => [x.id, x]));
   const sysByName = new Map();
@@ -2711,7 +2714,7 @@ async function loadForceCatalogue() {
   const unitByName = new Map([...unitMap.values()].map((u) => [fnorm(u.name_sv), u.id]));
   const children = new Map();
   for (const u of unitMap.values()) if (u.parent) { if (!children.has(u.parent)) children.set(u.parent, []); children.get(u.parent).push(u.id); }
-  forceCatalogue = { systems, units: unitMap, sysByName, unitByName, children };
+  forceCatalogue = { systems, units: unitMap, sysByName, unitByName, children, observed };
   return forceCatalogue;
 }
 // A display string ("Su-34", "Borej-klass", "Iskander") to a system id, or null.
@@ -2747,6 +2750,9 @@ function baseUnits(b, cat) {
   for (const u of out.values()) { const k = key(u.name); if (!seen.has(k) || (u.id && !seen.get(k).id)) seen.set(k, u); }
   return [...seen.values()];
 }
+const observedFor = (b, cat) => (cat.observed && (cat.observed.get(b.db_id) || cat.observed.get(b.id))) || null;
+const MONTHS_SV = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+const monthYear = (iso) => (iso && /^\d{4}-\d{2}/.test(iso) ? `${MONTHS_SV[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}` : '');
 function baseKit(b, cat) {
   const out = new Map();
   const add = (text, via) => {
@@ -2770,7 +2776,14 @@ function baseKit(b, cat) {
     const e = out.get(id || fnorm(String(t).replace(MAKERS, '')));
     if (e && n) e.count = String(n).slice(0, 24);
   }
-  return [...out.values()].sort((a, c) => (c.count ? 1 : 0) - (a.count ? 1 : 0) || (c.sys ? 1 : 0) - (a.sys ? 1 : 0) || a.name.localeCompare(c.name));
+  // Satellite counts come first: dated, with their source.
+  const obs = observedFor(b, cat);
+  for (const [id, n] of Object.entries((obs && obs.counts) || {})) {
+    if (!out.has(id)) add(id, null);
+    const e = out.get(id);
+    if (e && n) { e.obs = String(n).slice(0, 24); e.obsDate = obs.date; }
+  }
+  return [...out.values()].sort((a, c) => (c.obs ? 1 : 0) - (a.obs ? 1 : 0) || (c.count ? 1 : 0) - (a.count ? 1 : 0) || (c.sys ? 1 : 0) - (a.sys ? 1 : 0) || a.name.localeCompare(c.name));
 }
 const COUNTRY_FORCES = { RU: 'Ryssland', BY: 'Belarus', UA: 'Ukraina (ockuperat)', SY: 'Syrien', AM: 'Armenien', TJ: 'Tadzjikistan',
   KG: 'Kirgizistan', GE: 'Georgien (utbrytarregion)', MD: 'Moldavien (Transnistrien)' };
@@ -3316,6 +3329,7 @@ async function viewForces() {
     // there - each system with a small picture and the number where a
     // source gives one - and the units; the links last.
     const kit = baseKit(b, cat);
+    const obsB = observedFor(b, cat);
     const units = baseUnits(b, cat);
     const sv = b.survey && !b.survey.none ? b.survey : null;
     const about = b.description_sv || (sv && sv.summary_sv) || null;
@@ -3353,12 +3367,16 @@ async function viewForces() {
           const inner = [img ? h('img', { class: 'fkit-img', src: `/forces/img/${img}`, alt: '', loading: 'lazy' }) : h('span', { class: 'fkit-img fkit-none', 'aria-hidden': 'true' }, (k.name || '?').slice(0, 2)),
             h('span', { class: 'row-main' }, h('span', { class: 'row-title' }, k.name),
               h('span', { class: 'row-sub' }, [k.sys && (k.sys.role_sv || k.sys.category_sv), k.via.length ? `via ${k.via.join(', ')}` : null].filter(Boolean).join(' · '))),
-            h('span', { class: 'fkit-n' }, k.count ? k.count : '–'),
+            k.obs ? h('span', { class: 'fkit-n fkit-obs', title: `Satellitbild ${k.obsDate}` }, k.obs, h('small', null, `satellit ${monthYear(k.obsDate)}`))
+              : h('span', { class: 'fkit-n' }, k.count ? k.count : '–', k.count && sv && sv.as_of ? h('small', null, `Wikipedia ${sv.as_of}`) : null),
             k.id ? chevRight() : null];
           return k.id ? h('a', { class: 'row fkit-row', href: `#/styrkor?sys=${encodeURIComponent(k.id)}` }, ...inner)
             : h('button', { class: 'row fkit-row', type: 'button', onclick: () => { query = k.name; search.value = k.name; draw(); } }, ...inner);
         })) : h('p', { class: 'small muted' }, 'Ingen bestyckning känd från källorna än.'),
-        kit.length ? h('p', { class: 'small muted' }, 'Antal där en källa anger det (Wikipedia via veckoläsningen); annars –. Underlaget är öppna källor och kan vara inaktuellt.') : null),
+        obsB ? h('p', { class: 'small fd-obs' }, h('b', null, `Satellitbild ${dateShort(obsB.date)} ${obsB.date.slice(0, 4)}: `),
+          obsB.note ? `${obsB.note} ` : '', externalButton(obsB.source.url, { outlet: obsB.source.outlet, date: obsB.date }, obsB.source.outlet),
+          obsB.partisan ? h('span', { class: 'muted' }, ' · partsinlaga') : null) : null,
+        kit.length ? h('p', { class: 'small muted' }, 'Antal från satellitbilder (datum och källa ovan) eller Wikipedia via veckoläsningen; annars –. Ögonblicksbilder från öppna källor: planen flyttas ofta mellan baser.') : null),
       units.length ? h('div', null, h('h3', { class: 'fsub' }, 'Förband'), h('div', { class: 'chips' }, units.map((u) => u.id
         ? h('a', { class: 'chip', href: `#/styrkor?unit=${encodeURIComponent(u.id)}` }, u.name)
         : h('span', { class: 'chip static' }, u.name)))) : null,
@@ -5296,6 +5314,10 @@ function runsSection(runs) {
 // What has changed, newest first. Added to by hand with each change worth
 // telling the admins about.
 const RELEASE_NOTES = [
+  ['2026-12-02', 'Antal från satellitbilder på styrkekartan', [
+    'Basrutan visar antal flygplan sedda på satellitbilder, med bildens datum och källan, för sju flygbaser hittills. Ukrainska källor märks som partsinlaga.',
+    'Antal från Wikipedia visar årtalet de avser.',
+  ]],
   ['2026-12-02', 'Viktigast i dag och tydligare knappar', [
     'Viktigast i dag är en knapp: den öppnar sammanfattningen av händelserna meningen handlar om, med originallänkarna bakom en egen knapp.',
     'Allt som går att trycka på har en tydligare ram, en svag skugga och en rund pil.',

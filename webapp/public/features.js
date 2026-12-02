@@ -17,6 +17,8 @@ export const AREAS = [
 ];
 
 export const FEATURES = [
+  { id: 'satellitantal', area: 'styrkor', title: 'Antal från satellitbilder', href: '#/styrkor', added: '2026-12-02',
+    desc: 'Basrutan visar antal flygplan sedda på satellitbilder, med datum och källa, för de flygbaser där öppna analyser räknat planen (bl.a. Morozovsk, Dzemgi, Belaja och Olenja). Ukrainska källor märks som partsinlaga. Wikipedias antal visas med årtal.', keywords: 'satellit antal flygplan baser bestyckning avivector' },
   { id: 'viktigast', area: 'idag', title: 'Viktigast i dag är en knapp', href: '#/', added: '2026-12-02',
     desc: 'Tryck på Viktigast i dag: sammanfattningen av händelserna meningen handlar om visas, och originallänkarna finns bakom en egen knapp. Rubriken leder vidare till hela händelsen.', keywords: 'viktigast sammanfattning källor originallänkar länkar idag' },
   { id: 'tydliga-knappar', area: 'app', title: 'Tydligare knappar', href: '#/', added: '2026-12-02',
