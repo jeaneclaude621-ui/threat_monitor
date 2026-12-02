@@ -1365,3 +1365,13 @@ Service worker hm-v3.69.
   run started within `RUN_STILL_GOING_MS` (95 min).
 - `config/feeds.json`: eight feeds added after `run_job.py feeds_check` (Svenska Yle, LRT English,
   Notes from Poland, OSW, Euractiv, Naval News, Breaking Defense, Ukrainska Pravda); 38 in all.
+
+## Version 3.58: no Russian Wikipedia in the forces data
+
+- `ru.wikipedia.org` is in `blocklist.BLOCKED_HOSTS`, so `forces_db_check` refuses it as a source.
+- `config/forces_db`: every ruwiki link removed. 99 bases whose only source it was keep name,
+  position and the units that have their own source, with `position_only: true` and the
+  status "bara position känd"; 175 units with only ruwiki behind them are removed
+  (Östersjöflottan stays, sourced to English Wikipedia).
+- `forces_survey.WIKI_LANGS` = en, uk, pl, de, fr, sv (never ru); a survey read from ruwiki
+  is due again. `forces_db_images` reads English article images only.

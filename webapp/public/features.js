@@ -17,6 +17,8 @@ export const AREAS = [
 ];
 
 export const FEATURES = [
+  { id: 'ingen-ruwiki', area: 'styrkor', title: 'Ingen rysk Wikipedia i styrkedatan', href: '#/styrkor', added: '2026-12-02',
+    desc: 'Styrkekartan bygger inte längre på ryska Wikipedia. 99 baser där den var enda källan visar bara namn och position tills en annan källa finns, och 175 förband med bara ryskt underlag är borttagna. Veckoläsningen läser engelska, ukrainska, polska, tyska, franska och svenska Wikipedia.', keywords: 'källor rysk wikipedia baser förband styrkor tillförlitlighet' },
   { id: 'morgon-03', area: 'idag', title: 'Morgonrapporten kl. 03', href: '#/', added: '2026-12-02',
     desc: 'Morgonrapporten görs nu kl. 03 i stället för 04, väntar upp till tolv minuter på huvudmodellen när den är överbelastad i stället för att nöja sig med en mindre genomgång (högst fyra händelser), och får ta 90 minuter. Åtta nya nyhetsflöden, bl.a. Svenska Yle, LRT och Notes from Poland.', keywords: 'morgonrapport tid schema körning händelser' },
   { id: 'satellitantal', area: 'styrkor', title: 'Antal från satellitbilder', href: '#/styrkor', added: '2026-12-02',

@@ -5314,6 +5314,10 @@ function runsSection(runs) {
 // What has changed, newest first. Added to by hand with each change worth
 // telling the admins about.
 const RELEASE_NOTES = [
+  ['2026-12-02', 'Ingen rysk Wikipedia i styrkedatan', [
+    'Ryska Wikipedia används inte längre. 99 baser där den var enda källan visar bara namn och position tills en annan källa finns; 175 förband med bara ryskt underlag är borttagna.',
+    'Veckoläsningen läser engelska, ukrainska, polska, tyska, franska och svenska Wikipedia, och ryska Wikipedia är spärrad som källa överallt.',
+  ]],
   ['2026-12-02', 'Morgonrapporten kl. 03', [
     'Morgonrapporten körs kl. 03 i stället för 04.',
     'När huvudmodellen är överbelastad väntar rapporten och försöker igen efter 4 och 8 minuter, i stället för att genast nöja sig med en mindre genomgång med högst fyra händelser. Det hände sex av de senaste elva morgnarna.',

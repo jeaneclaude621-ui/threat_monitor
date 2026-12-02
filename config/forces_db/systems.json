@@ -1,5 +1,5 @@
 {
- "note": "Grunddata om Rysslands och Belarus militära baser, förband och vapensystem från öppna källor (Wikipedia, Wikidata, OpenStreetMap, ukrainska och västliga medier). Inte verifierat. Hämtat 2026-11-01.",
+ "note": "Grunddata om Rysslands och Belarus militära baser, förband och vapensystem från öppna källor (engelska Wikipedia, Wikidata, OpenStreetMap, ukrainska och västliga medier). Inte verifierat. Hämtat 2026-11-01. Ryska Wikipedia används inte sedan 2026-12-02.",
  "generated": "2026-11-01",
  "systems": [
   {
@@ -4244,11 +4244,6 @@
      "url": "https://en.wikipedia.org/wiki/Let_L-410_Turbolet",
      "outlet": "Wikipedia (en)",
      "accessed": "2026-11-07"
-    },
-    {
-     "url": "https://ru.wikipedia.org/wiki/%D0%A0%D1%82%D0%B8%D1%89%D0%B5%D0%B2%D0%BE_%28%D0%B0%D1%8D%D1%80%D0%BE%D0%B4%D1%80%D0%BE%D0%BC%29",
-     "outlet": "Wikipedia (ru)",
-     "accessed": "2026-11-07"
     }
    ]
   },
@@ -4281,11 +4276,6 @@
     {
      "url": "https://en.wikipedia.org/wiki/Kazan_Ansat",
      "outlet": "Wikipedia (en)",
-     "accessed": "2026-11-07"
-    },
-    {
-     "url": "https://ru.wikipedia.org/wiki/%D0%A1%D0%B0%D1%80%D0%B0%D1%82%D0%BE%D0%B2-%D0%A1%D0%BE%D0%BA%D0%BE%D0%BB_%28%D0%B0%D1%8D%D1%80%D0%BE%D0%B4%D1%80%D0%BE%D0%BC%29",
-     "outlet": "Wikipedia (ru)",
      "accessed": "2026-11-07"
     }
    ]
@@ -4320,11 +4310,6 @@
      "url": "https://en.wikipedia.org/wiki/Kamov_Ka-226",
      "outlet": "Wikipedia (en)",
      "accessed": "2026-11-07"
-    },
-    {
-     "url": "https://ru.wikipedia.org/wiki/%D0%A1%D0%B0%D1%80%D0%B0%D1%82%D0%BE%D0%B2-%D0%A1%D0%BE%D0%BA%D0%BE%D0%BB_%28%D0%B0%D1%8D%D1%80%D0%BE%D0%B4%D1%80%D0%BE%D0%BC%29",
-     "outlet": "Wikipedia (ru)",
-     "accessed": "2026-11-07"
     }
    ]
   },
@@ -4357,11 +4342,6 @@
     {
      "url": "https://en.wikipedia.org/wiki/Mil_Mi-2",
      "outlet": "Wikipedia (en)",
-     "accessed": "2026-11-07"
-    },
-    {
-     "url": "https://ru.wikipedia.org/wiki/%D0%A1%D0%B0%D1%80%D0%B0%D1%82%D0%BE%D0%B2-%D0%A1%D0%BE%D0%BA%D0%BE%D0%BB_%28%D0%B0%D1%8D%D1%80%D0%BE%D0%B4%D1%80%D0%BE%D0%BC%29",
-     "outlet": "Wikipedia (ru)",
      "accessed": "2026-11-07"
     }
    ]

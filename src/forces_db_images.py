@@ -124,7 +124,7 @@ def save_jpeg(raw, path):
 def wiki_titles(entry):
     out = []
     for s in entry.get("sources") or []:
-        m = re.match(r"https://(en|ru)\.wikipedia\.org/wiki/(.+)", s["url"])
+        m = re.match(r"https://(en)\.wikipedia\.org/wiki/(.+)", s["url"])
         if m:
             out.append((m[1], urllib.parse.unquote(m[2]).replace("_", " ")))
     out.sort(key=lambda t: t[0] != "en")
@@ -139,7 +139,7 @@ def main(kind, dry, only=None, limit=None, unattended=False):
     # Ask the APIs about every entry without an image (the same questions as a
     # dry run, so a rerun reads them from the cache) and pick afterwards.
     rows = [r for r in data[name] if not r.get("image")]
-    want = {"en": set(), "ru": set()}
+    want = {"en": set()}
     for r in rows:
         for lang, t in wiki_titles(r):
             want[lang].add(t)

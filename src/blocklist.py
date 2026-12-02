@@ -20,6 +20,8 @@ from urllib.parse import urlsplit
 BLOCKED_HOSTS = (
     # Telegram
     "t.me", "telegram.me", "telegram.org", "telegra.ph", "telesco.pe",
+    # Russian Wikipedia (2 Dec 2026): not trusted for the forces data either
+    "ru.wikipedia.org", "ru.m.wikipedia.org",
     # State agencies, TV and papers
     "tass.ru", "tass.com", "rt.com", "ria.ru", "sputniknews.com", "sputniknews.ru", "sputnikglobe.com",
     "sputnik.by", "sputnik.kz", "sputniknews.cn", "iz.ru", "tvzvezda.ru", "rg.ru", "1tv.ru", "1tv.com",

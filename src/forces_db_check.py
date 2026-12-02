@@ -75,7 +75,9 @@ def main() -> int:
             err(f"base {b['id']}: branch {b['branch']}")
         if not (-90 <= b["lat"] <= 90 and -180 <= b["lon"] <= 180):
             err(f"base {b['id']}: position")
-        if not good_src(b.get("sources")):
+        # Version 3.58: a base whose only source was Russian Wikipedia keeps
+        # its name and position (position_only) until another source is found.
+        if not good_src(b.get("sources")) and not b.get("position_only"):
             err(f"base {b['id']}: no source")
         for u in b["units"]:
             if u not in units:
@@ -86,7 +88,7 @@ def main() -> int:
         for e in b["events"]:
             if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", e["date"]) or not good_src(e.get("sources")):
                 err(f"base {b['id']}: event {e.get('date')} needs a date and a source")
-        if not b.get("description_sv") or not (b.get("status") or {}).get("status_sv"):
+        if (not b.get("description_sv") and not b.get("position_only")) or not (b.get("status") or {}).get("status_sv"):
             err(f"base {b['id']}: description or status")
         if b.get("image"):
             check_image(b["image"], f"base {b['id']}", err)

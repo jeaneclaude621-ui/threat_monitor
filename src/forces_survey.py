@@ -63,12 +63,17 @@ def survey_model() -> str:
     return max(lite, key=version)
 
 
+# Version 3.58: never Russian Wikipedia (not trusted, 2 Dec 2026). English
+# first, then Ukrainian, Polish, German, French and Swedish.
+WIKI_LANGS = ("en", "uk", "pl", "de", "fr", "sv")
+
+
 def wikidata_titles(ids: list) -> dict:
-    """{qid: (lang, title)} from Wikidata's site links, English first."""
+    """{qid: (lang, title)} from Wikidata's site links, English first; never ruwiki."""
     out = {}
     for i in range(0, len(ids), 50):
         q = urllib.parse.urlencode({"action": "wbgetentities", "ids": "|".join(ids[i:i + 50]), "props": "sitelinks",
-                                    "sitefilter": "enwiki|ruwiki", "format": "json"})
+                                    "sitefilter": "|".join(f"{l}wiki" for l in WIKI_LANGS), "format": "json"})
         try:
             ents = _get(f"https://www.wikidata.org/w/api.php?{q}").get("entities", {})
         except Exception as e:
@@ -76,7 +81,7 @@ def wikidata_titles(ids: list) -> dict:
             continue
         for qid, ent in ents.items():
             links = ent.get("sitelinks") or {}
-            for lang in ("en", "ru"):
+            for lang in WIKI_LANGS:
                 if f"{lang}wiki" in links:
                     out[qid] = (lang, links[f"{lang}wiki"]["title"])
                     break
@@ -120,7 +125,8 @@ def due(bases: list, today: date) -> list:
     cutoff = (today - timedelta(days=REFRESH_DAYS)).isoformat()
     # Version 3.54: a survey from before the counts is read again too.
     todo = [b for b in bases if not b.get("survey") or b["survey"]["date"] <= cutoff
-            or ("counts" not in b["survey"] and not b["survey"].get("none"))]
+            or ("counts" not in b["survey"] and not b["survey"].get("none"))
+            or "ru.wikipedia.org" in ((b["survey"].get("source") or {}).get("url") or "")]
     return sorted(todo, key=lambda b: (b.get("survey") or {}).get("date", ""))
 
 
