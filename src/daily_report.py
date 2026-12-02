@@ -1,5 +1,5 @@
 """
-Runs once a day at 04:00 Stockholm time. Consolidates the day's hourly monitoring,
+Runs once a day at 03:00 Stockholm time (04:00 before Version 3.57). Consolidates the day's hourly monitoring,
 self-checks yesterday's assessments against what actually happened,
 does a broad research sweep for new stories, recomputes the two threat
 indices (general, and a 30-day forecast), refreshes the watchlist, generates one proposed methodology
@@ -15,6 +15,7 @@ import json
 import os
 import re
 import sys
+import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -621,6 +622,8 @@ def evaluate_forecasts(history):
 # news warrants it; what does not make it goes in also_reported.
 SWEEP_ARTICLES, SWEEP_EVENTS, SWEEP_EVENTS_TYPICAL = 450, 10, 6
 RESERVE_SWEEP_ARTICLES, RESERVE_SWEEP_EVENTS = 200, 4
+# Minutes to wait before the main model is tried again for the sweep (Version 3.57).
+SWEEP_MAIN_WAITS = [int(x) for x in os.environ.get("SWEEP_MAIN_WAITS", "240,480").split(",") if x.strip()]
 RESERVE_SWEEP_SMALLER = [(120, 3), (80, 2)]   # when the reserve model's answer is cut off
 ALSO_REPORTED_MAX = 8
 # Days of earlier reports whose events a standing condition may name.
@@ -781,11 +784,27 @@ Respond as strict JSON:
         # Up to ten events instead of six: about 1500 tokens each more.
         result = ask_model_json(build(SWEEP_ARTICLES, SWEEP_EVENTS), system=SYSTEM, max_tokens=30000,
                                 model=common.MODEL, fallback=False)
-    except common.NoModelAvailable as e:
+    except common.NoModelAvailable as first:
         if not reserve or reserve == common.MODEL:
             raise
-        print(f"  ! Main model unavailable for the sweep ({str(e)[:160]}); reduced sweep on the reserve "
-              f"model {reserve}: {RESERVE_SWEEP_ARTICLES} articles, at most {RESERVE_SWEEP_EVENTS} events")
+        err = str(first)
+        # Version 3.57: at four in the morning the main model is often
+        # overloaded (503) for a few minutes; the reduced sweep (at most four
+        # events) took the morning report on six of eleven days. Wait and
+        # try the main model again before settling for it.
+        for wait in SWEEP_MAIN_WAITS:
+            print(f"  ! Main model unavailable for the sweep ({err[:100]}); trying it again in {wait // 60} min")
+            time.sleep(wait)
+            try:
+                result = ask_model_json(build(SWEEP_ARTICLES, SWEEP_EVENTS), system=SYSTEM, max_tokens=30000,
+                                        model=common.MODEL, fallback=False)
+                print("  Main model answered on a later try")
+                break
+            except common.NoModelAvailable as again:
+                err = str(again)
+        if result is None:
+            print(f"  ! Main model unavailable for the sweep ({err[:160]}); reduced sweep on the reserve "
+                  f"model {reserve}: {RESERVE_SWEEP_ARTICLES} articles, at most {RESERVE_SWEEP_EVENTS} events")
     if result is None:
         # The reserve model stops short of the main one's output length: a
         # cut-off answer is tried again smaller (fewer articles and events),

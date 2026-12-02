@@ -1,7 +1,12 @@
 """Tests never reach a real model: the reserve providers outside Gemini
 (src/model_providers.py) read their keys from the environment, so these are
 cleared for every test."""
+import os
+
 import pytest
+
+# The morning sweep waits minutes for an overloaded main model (Version 3.57): not in tests.
+os.environ["SWEEP_MAIN_WAITS"] = ""
 
 
 @pytest.fixture(autouse=True)

@@ -1350,3 +1350,12 @@ Service worker hm-v3.69.
   `obs`/`obsDate` per system and sorts those first; the card shows "satellit <month year>"
   under the number, and a line with the image date, note and source under the list.
   A Wikipedia count shows the year it refers to (`survey.as_of`).
+
+## Version 3.57: the morning report at 03:00, and it waits for the main model
+
+- `RUN_JOBS.daily.hours` is `[3]`; `DISPATCH_CRON` is `0 1,2,5,6,10,11,14,15 * * *` (worker.js
+  and wrangler.jsonc); GitHub's fallback cron is `0 1,2 * * *` with `--at 3 daily`.
+- `daily_report.py`: when the main model cannot take the sweep, it is tried again after
+  `SWEEP_MAIN_WAITS` seconds (default 240 and 480) before the reduced sweep on the reserve
+  model (at most four events). The reduced sweep had taken six of the eleven mornings
+  21 Nov - 1 Dec (503 overload, once 429). Tests set `SWEEP_MAIN_WAITS` empty.

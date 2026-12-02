@@ -2160,7 +2160,7 @@ async function viewTopics(q) {
 // ---------------------------------------------------------------- courses of action (Version 3.11)
 // Russia's most likely, possible and most dangerous course of action, with
 // a schematic map, signs to watch and the likelihood over time. Written by
-// src/courses.py after the 04:00 report, from the report, the thread checks
+// src/courses.py after the 03:00 report, from the report, the thread checks
 // and the authorities' and NATO brief - never from the Russian side.
 const COA_TILES = {
   // col, row, width, height on a 6 x 7 grid; sea areas drawn lighter.
@@ -2188,7 +2188,7 @@ const COA_SYMBOL_SV = {
 const COA_ARROW_SV = { military: 'Militärt', hybrid: 'Hybrid', political: 'Politiskt' };
 
 // The courses come from src/courses.py (GET /api/courses), updated after
-// the 04:00 report; these are only their colours and the likelihood scale.
+// the 03:00 report; these are only their colours and the likelihood scale.
 const COA_TONE = { troligast: 'likely', mojligt: 'possible', farligast: 'dangerous' };
 const COA_LEVELS = ['låg', 'måttlig', 'hög'];
 const COA_STATUS = { observerat: 'obs', delvis: 'part', 'inte observerat': 'none' };
@@ -2315,7 +2315,7 @@ function coaSection(c, i, history) {
 async function viewCourses() {
   const a = await loadCourses();
   const back = backLink('#/', 'Idag');
-  if (!a) return frag(back, emptyState('Ingen bedömning ännu. Den görs efter morgonrapporten kl. 04.'));
+  if (!a) return frag(back, emptyState('Ingen bedömning ännu. Den görs efter morgonrapporten kl. 03.'));
   const jump = (id) => (ev) => { ev.preventDefault(); document.getElementById(`coa-${id}`).scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   return frag(back,
     h('header', { class: 'page-head' }, h('div', null,
@@ -2595,7 +2595,7 @@ async function viewChannels() {
 // from other hosts). Far out the bases gather into clusters; closer in each
 // base shows with its branch and status; tap one for what is there. The
 // search filters as you type ("su" lists every Su type, "su34" the Su-34).
-// Data: /api/forces, from src/forces.py every night after the 04:00 report
+// Data: /api/forces, from src/forces.py every night after the 03:00 report
 // (Wikidata + a hand-kept list, and the night's attacks and changes).
 const FORCE_BRANCH = {
   flyg: ['Flyg', 'F', '#2D5B8C'], marin: ['Marin', 'M', '#1F6E7A'], 'armé': ['Armé', 'A', '#5B6B3A'],
@@ -3173,7 +3173,7 @@ async function viewForces() {
   const loaded = await loadForcesView();
   if (!loaded) {
     return frag(h('header', { class: 'page-head' }, h('div', null, h('h1', { class: 'title-xl' }, 'Styrkor'))),
-      forcesSeg(false), emptyState('Ingen lägesbild ännu. Den görs varje natt efter morgonrapporten kl. 04.'));
+      forcesSeg(false), emptyState('Ingen lägesbild ännu. Den görs varje natt efter morgonrapporten kl. 03.'));
   }
   const { land, bases, byId, data, cat } = loaded;
   let vb = forcesUi.vb || { ...FULL };
@@ -3531,7 +3531,7 @@ async function viewStrikes() {
   const head = h('header', { class: 'page-head' }, h('div', null,
     h('div', { class: 'kicker' }, data ? `Uppdaterad ${dateShort(data.date)}` : 'Anfall mot Ukraina'),
     h('h1', { class: 'title-xl' }, 'Ryska styrkor')));
-  if (!data || !data.days.length) return frag(head, forcesSeg(true), emptyState('Inga anfallsdata ännu. De hämtas varje morgon efter rapporten kl. 04.'));
+  if (!data || !data.days.length) return frag(head, forcesSeg(true), emptyState('Inga anfallsdata ännu. De hämtas varje morgon efter rapporten kl. 03.'));
 
   let day = data.days.find((d) => d.date === strikesUi.date) || data.days[0];
   let kind = strikesUi.kind;
@@ -5314,6 +5314,10 @@ function runsSection(runs) {
 // What has changed, newest first. Added to by hand with each change worth
 // telling the admins about.
 const RELEASE_NOTES = [
+  ['2026-12-02', 'Morgonrapporten kl. 03', [
+    'Morgonrapporten körs kl. 03 i stället för 04.',
+    'När huvudmodellen är överbelastad väntar rapporten och försöker igen efter 4 och 8 minuter, i stället för att genast nöja sig med en mindre genomgång med högst fyra händelser. Det hände sex av de senaste elva morgnarna.',
+  ]],
   ['2026-12-02', 'Antal från satellitbilder på styrkekartan', [
     'Basrutan visar antal flygplan sedda på satellitbilder, med bildens datum och källan, för sju flygbaser hittills. Ukrainska källor märks som partsinlaga.',
     'Antal från Wikipedia visar årtalet de avser.',

@@ -73,7 +73,7 @@ const INVITE_ID_RE = /^[0-9a-f-]{36}$/;
 // Scheduled runs (Version 3.4), in Stockholm hours. Mirrors the schedule in
 // .github/workflows/scheduled-jobs.yml.
 const RUN_JOBS = {
-  daily: { label: 'Morgonrapport', hours: [4], maxMinutes: 45, workflow: 'scheduled-jobs.yml' },
+  daily: { label: 'Morgonrapport', hours: [3], maxMinutes: 45, workflow: 'scheduled-jobs.yml' },
   hourly: { label: 'Trådbevakning', hours: [12, 16], maxMinutes: 20, workflow: 'scheduled-jobs.yml' },
   // Version 3.26: half past, so it does not start with the thread check at 12 and 21.
   trends: { label: 'Narrativ', hours: [8, 12, 16], minute: 30, maxMinutes: 25, workflow: 'trends.yml' },
@@ -87,7 +87,7 @@ const MAC_QUIET_MIN = 30;
 // Version 3.8: the cron that starts the runs (wrangler.jsonc). It fires at
 // both UTC hours that can be each Stockholm hour in RUN_JOBS, summer and
 // winter time; startDueRuns starts only the jobs due at the Stockholm hour.
-const DISPATCH_CRON = '0 2,3,5,6,10,11,14,15 * * *';
+const DISPATCH_CRON = '0 1,2,5,6,10,11,14,15 * * *';
 // The jobs due at half past (`minute: 30` in RUN_JOBS), same idea.
 const DISPATCH_CRON_HALF = '30 6,7,10,11,14,15 * * *';          // the invitation job (GitHub Actions) polls every 5 min; its cron can lag
 
