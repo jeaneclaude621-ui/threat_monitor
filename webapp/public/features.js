@@ -17,6 +17,10 @@ export const AREAS = [
 ];
 
 export const FEATURES = [
+  { id: 'viktigast', area: 'idag', title: 'Viktigast i dag är en knapp', href: '#/', added: '2026-12-02',
+    desc: 'Tryck på Viktigast i dag: sammanfattningen av händelserna meningen handlar om visas, och originallänkarna finns bakom en egen knapp. Rubriken leder vidare till hela händelsen.', keywords: 'viktigast sammanfattning källor originallänkar länkar idag' },
+  { id: 'tydliga-knappar', area: 'app', title: 'Tydligare knappar', href: '#/', added: '2026-12-02',
+    desc: 'Allt som går att trycka på har en tydlig ram, en svag skugga och en rund pil, så att det skiljer sig från text som bara läses.', keywords: 'knappar ramar tydlighet design' },
   { id: 'baskort', area: 'styrkor', title: 'Ny basruta på kartan', href: '#/styrkor', added: '2026-11-28',
     desc: 'Tryck på en bas: kort info, status och senaste anfall överst, sedan bestyckningen med miniatyrbild och antal där en källa anger det, förbanden och sist länkarna. Kartan zoomar nu ner till några kilometer, och baser på samma plats sprids ut så att var och en går att trycka på.', keywords: 'baser bestyckning materiel antal bilder zoom styrkor karta' },
   { id: 'nya-funktioner', area: 'app', title: 'Nya funktioner syns direkt', href: '#/', added: '2026-11-21',

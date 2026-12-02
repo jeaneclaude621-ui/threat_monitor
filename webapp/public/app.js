@@ -1222,9 +1222,7 @@ async function viewReport(date, q) {
     archived ? null : quickTiles(courses, brief, incidentData),
     archived ? null : whatsNewCard(),
     archived ? null : newBox(latest, r),
-    top ? h('section', { class: 'ibox ibox-top' },
-      h('div', { class: 'ibox-kicker amber' }, archived ? 'Viktigast den dagen' : 'Viktigast i dag'),
-      h('p', { class: 'lead' }, top)) : null,
+    top ? topBox(r, top, d, archived) : null,
     eventsBox,
     liveBox,
     archived ? null : strikesBox(strikesData),
@@ -1269,6 +1267,65 @@ function noAccountCard() {
     h('h2', { class: 'kicker', id: 'noacc-title' }, 'Inget konto'),
     h('p', { class: 'small' }, 'Du är inloggad men har inget konto. Du kan läsa allt som gäst.'),
     btn, msg);
+}
+
+// Version 3.55: "Viktigast i dag" is a button. It opens the events the
+// sentence is about (matched on words against the day's events, Swedish and
+// English), each with its summary, and the original links behind a second tap.
+const TOP_STOP = new Set(['samtidigt', 'medan', 'efter', 'inför', 'under', 'mellan', 'också', 'while', 'after', 'following', 'against', 'their', 'which', 'with', 'from', 'that', 'this', 'have', 'been', 'were', 'över', 'genom', 'trots', 'kring', 'sedan', 'denna', 'detta'].map(norm));
+function topWords(text) {
+  return new Set(norm(text || '').split(/[^a-z0-9åäö]+/).filter((w) => w.length >= 4 && !TOP_STOP.has(w)).map((w) => w.slice(0, 5)));
+}
+function topEvents(r, top) {
+  const evs = (r.events || []).filter((e) => e && e.id);
+  if (!evs.length) return [];
+  const sv = topWords(top);
+  const en = topWords(r.top_development && r.top_development !== top ? r.top_development : '');
+  const scored = evs.map((e) => {
+    const a = topWords(`${e.title_sv || ''} ${e.summary_sv || ''}`);
+    const b = topWords(`${e.title || ''} ${e.detail || ''}`);
+    let n = 0;
+    sv.forEach((w) => { if (a.has(w)) n += 1; });
+    en.forEach((w) => { if (b.has(w)) n += 1; });
+    return { e, n };
+  }).sort((x, y) => y.n - x.n || (Number(y.e.score) || 0) - (Number(x.e.score) || 0));
+  const best = scored[0].n;
+  if (best < 2) return [scored.slice().sort((x, y) => (Number(y.e.score) || 0) - (Number(x.e.score) || 0))[0].e];
+  return scored.filter((x) => x.n >= Math.max(2, best * 0.5)).slice(0, 3).map((x) => x.e);
+}
+function topBox(r, top, date, archived) {
+  const evs = topEvents(r, top);
+  const id = 'top';
+  const bodyId = 'ibox-top-body';
+  const open = openBoxes.has(id);
+  const srcList = (e) => {
+    const arts = (e.articles || []).filter((a) => a && a.url && hostOf(a.url));
+    if (!arts.length) return e.sources ? h('p', { class: 'small muted' }, `Källor: ${e.sources}`) : null;
+    return h('details', { class: 'top-src' },
+      h('summary', null, `Originallänkar (${arts.length})`, chevRight()),
+      h('ul', { class: 'top-src-list' }, arts.map((a) => h('li', null,
+        h('button', { class: 'top-src-link', type: 'button', onclick: () => openExternal(a.url, { outlet: a.outlet, tier: a.tier, date: a.fetched_at || a.date }) },
+          h('b', null, a.outlet || hostOf(a.url)),
+          a.title ? h('span', null, a.title) : null)))));
+  };
+  const panel = h('div', { class: 'ibox-body', id: bodyId, hidden: !open || null },
+    evs.map((e) => h('article', { class: 'top-ev' },
+      h('a', { class: 'top-ev-title', href: eventHref(date, e.id) }, e.title_sv || e.title, chevRight()),
+      e.summary_sv || e.detail ? h('p', { class: 'top-ev-sum' }, e.summary_sv || e.detail) : null,
+      srcList(e))));
+  const btn = h('button', { class: 'ibox-head top-head', type: 'button', 'aria-expanded': String(open), 'aria-controls': bodyId,
+    onclick: () => {
+      const now = !openBoxes.has(id);
+      if (now) openBoxes.add(id); else openBoxes.delete(id);
+      btn.setAttribute('aria-expanded', String(now));
+      panel.hidden = !now;
+    } },
+  h('span', { class: 'ibox-main' },
+    h('span', { class: 'ibox-kicker amber' }, archived ? 'Viktigast den dagen' : 'Viktigast i dag'),
+    h('span', { class: 'lead top-lead' }, top),
+    evs.length ? h('span', { class: 'ibox-sub top-hint' }, evs.length > 1 ? `Sammanfattning av ${evs.length} händelser och originallänkar` : 'Sammanfattning och originallänkar') : null),
+  icon(['M4 6l4 4 4-4'], 'chev ibox-chev'));
+  return h('section', { class: 'ibox ibox-top' }, h('h2', { class: 'ibox-h' }, btn), evs.length ? panel : null);
 }
 
 function gearIcon() {
@@ -5239,6 +5296,11 @@ function runsSection(runs) {
 // What has changed, newest first. Added to by hand with each change worth
 // telling the admins about.
 const RELEASE_NOTES = [
+  ['2026-12-02', 'Viktigast i dag och tydligare knappar', [
+    'Viktigast i dag är en knapp: den öppnar sammanfattningen av händelserna meningen handlar om, med originallänkarna bakom en egen knapp.',
+    'Allt som går att trycka på har en tydligare ram, en svag skugga och en rund pil.',
+    'Ett fel som visade ordet ”null” i rutan om nya funktioner är rättat.',
+  ]],
   ['2026-11-28', 'Basrutan och zoomen på styrkekartan', [
     'En bas visar kort info, status och anfall först, sedan bestyckning med miniatyrbilder och antal, förband och länkar.',
     'Bestyckningen samlar basens egen lista, Wikipedia-läsningen och förbandens materiel.',
@@ -5443,7 +5505,7 @@ function whatsNewCard() {
   if (!fresh.length) return null;
   const card = h('section', { class: 'card new-card', 'aria-label': 'Nya funktioner' });
   const done = (list) => { markFeaturesSeen(list); if (!unseenFeatures().length) card.remove(); };
-  card.append(
+  card.append(...[
     h('div', { class: 'new-card-head' },
       h('button', { class: 'feat-glow', type: 'button', onclick: () => { done(); openFeatures(); } },
         h('span', { class: 'feat-dot', 'aria-hidden': 'true' }), plural(fresh.length, 'ny funktion', 'nya funktioner')),
@@ -5454,7 +5516,7 @@ function whatsNewCard() {
         h('span', { class: 'feat-main' }, h('span', { class: 'feat-title' }, f.title),
           h('span', { class: 'feat-desc' }, f.desc.length > 120 ? `${f.desc.slice(0, 118)} …` : f.desc)),
         chevRight())))),
-    fresh.length > 3 ? h('button', { class: 'linkbtn new-card-more', type: 'button', onclick: () => { done(); openFeatures(); } }, `och ${fresh.length - 3} till`) : null);
+    fresh.length > 3 ? h('button', { class: 'linkbtn new-card-more', type: 'button', onclick: () => { done(); openFeatures(); } }, `och ${fresh.length - 3} till`) : null].filter(Boolean));
   return card;
 }
 

@@ -1324,3 +1324,18 @@ Service worker hm-v3.68.
   before the counts are due again.
 
 Service worker hm-v3.69.
+
+## Version 3.55: "Viktigast i dag" as a button, clearer frames
+
+- `topBox(r, top, date, archived)` replaces the static box. `topEvents()` matches the
+  sentence (`executive_sv.top`) and `top_development` against the day's events on word
+  stems (first five letters, four letters or more, Swedish against `title_sv`/`summary_sv`,
+  English against `title`/`detail`). Events with at least half the best match (minimum 2)
+  are shown, at most three; with no match, the highest-scored event. Open state is kept in
+  `openBoxes` under `top`.
+- Each event shows its title (a link to the event), `summary_sv` and a `details` "Originallänkar
+  (n)" with the articles, opened via `openExternal`.
+- CSS tokens `--tap-line` and `--tap-shadow` frame what can be tapped: `.ibox`, `.qtile`,
+  `.btn`, `.chip.big`, `.icon-btn`, `.head-link`, `.linkbtn` (not `.inline`), and the round
+  `.ibox-chev`.
+- Fix: `whatsNewCard` no longer appends a `null` child (it showed the text "null").
