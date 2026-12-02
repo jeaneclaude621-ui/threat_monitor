@@ -42,7 +42,9 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # Version 3.57: 90, not 60 - on 21, 27 and 30 Nov the morning run was stopped
+    # at 60 minutes by slow (503/504) model calls, and what follows the report was lost.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 

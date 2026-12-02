@@ -73,7 +73,7 @@ const INVITE_ID_RE = /^[0-9a-f-]{36}$/;
 // Scheduled runs (Version 3.4), in Stockholm hours. Mirrors the schedule in
 // .github/workflows/scheduled-jobs.yml.
 const RUN_JOBS = {
-  daily: { label: 'Morgonrapport', hours: [3], maxMinutes: 45, workflow: 'scheduled-jobs.yml' },
+  daily: { label: 'Morgonrapport', hours: [3], maxMinutes: 60, workflow: 'scheduled-jobs.yml' },
   hourly: { label: 'Trådbevakning', hours: [12, 16], maxMinutes: 20, workflow: 'scheduled-jobs.yml' },
   // Version 3.26: half past, so it does not start with the thread check at 12 and 21.
   trends: { label: 'Narrativ', hours: [8, 12, 16], minute: 30, maxMinutes: 25, workflow: 'trends.yml' },
@@ -2460,11 +2460,12 @@ async function getAlarm(env) {
 }
 
 // Version 3.25: the morning report is started again when it has not come:
-// at 05:30 and at 07:00 Stockholm time, at most twice a day, never while a
-// run of it is still going. Gemini overloaded or out of quota is the usual
-// cause, and it often passes within the hour.
-const REPORT_RETRY_AT_MINUTES = [5 * 60 + 30, 7 * 60];
-const RUN_STILL_GOING_MS = 50 * 60 * 1000;
+// at 04:30 and at 06:00 Stockholm time (Version 3.57, with the report at
+// 03:00), at most twice a day, never while a run of it is still going.
+// Gemini overloaded or out of quota is the usual cause, and it often passes
+// within the hour. A run may take 90 minutes (the workflow's limit).
+const REPORT_RETRY_AT_MINUTES = [4 * 60 + 30, 6 * 60];
+const RUN_STILL_GOING_MS = 95 * 60 * 1000;
 
 async function retryMissingReport(env, nowMs) {
   const { date, minutes } = stockholmClock(nowMs);

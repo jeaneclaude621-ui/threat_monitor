@@ -5317,6 +5317,8 @@ const RELEASE_NOTES = [
   ['2026-12-02', 'Morgonrapporten kl. 03', [
     'Morgonrapporten körs kl. 03 i stället för 04.',
     'När huvudmodellen är överbelastad väntar rapporten och försöker igen efter 4 och 8 minuter, i stället för att genast nöja sig med en mindre genomgång med högst fyra händelser. Det hände sex av de senaste elva morgnarna.',
+    'Körningen får ta 90 minuter i stället för 60: tre morgnar stoppades den mitt i, och styrkekartan, anfallen och incidenterna uppdaterades inte. Saknas rapporten görs nya försök 04.30 och 06.00.',
+    'Åtta nya nyhetsflöden: Svenska Yle, LRT (Litauen), Notes from Poland, OSW, Euractiv, Naval News, Breaking Defense och Ukrainska Pravda.',
   ]],
   ['2026-12-02', 'Antal från satellitbilder på styrkekartan', [
     'Basrutan visar antal flygplan sedda på satellitbilder, med bildens datum och källan, för sju flygbaser hittills. Ukrainska källor märks som partsinlaga.',

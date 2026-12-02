@@ -1359,3 +1359,9 @@ Service worker hm-v3.69.
   `SWEEP_MAIN_WAITS` seconds (default 240 and 480) before the reduced sweep on the reserve
   model (at most four events). The reduced sweep had taken six of the eleven mornings
   21 Nov - 1 Dec (503 overload, once 429). Tests set `SWEEP_MAIN_WAITS` empty.
+- The workflow's `timeout-minutes` is 90 (was 60: the morning run was stopped at 60 minutes on
+  21, 27 and 30 Nov, and the steps after the report were lost). `RUN_JOBS.daily.maxMinutes` 60;
+  the missing-report retries are at 04:30 and 06:00 (`REPORT_RETRY_AT_MINUTES`), not while a
+  run started within `RUN_STILL_GOING_MS` (95 min).
+- `config/feeds.json`: eight feeds added after `run_job.py feeds_check` (Svenska Yle, LRT English,
+  Notes from Poland, OSW, Euractiv, Naval News, Breaking Defense, Ukrainska Pravda); 38 in all.
