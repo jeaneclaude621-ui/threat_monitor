@@ -368,6 +368,17 @@ def ask_model(prompt: str, system: str = None, max_tokens: int = 2000, model: st
     return (response.text or "").strip()
 
 
+def _gemma_call(prompt, config):
+    """Version 3.58: Gemma on the Gemini API takes no thinking budget and no
+    system instruction; the instruction goes first in the prompt instead."""
+    from google.genai import types
+    system = getattr(config, "system_instruction", None)
+    if system:
+        prompt = f"{system}\n\n{prompt}"
+    max_out = getattr(config, "max_output_tokens", None)
+    return prompt, types.GenerateContentConfig(max_output_tokens=min(max_out or 8192, 8192))
+
+
 def _generate_with_retry(client, prompt, config, model):
     """client.models.generate_content, retried with long waits when the
     network is down, and OVERLOAD_RETRIES times when the model is
@@ -379,6 +390,8 @@ def _generate_with_retry(client, prompt, config, model):
     Both raise ModelUnavailable."""
     from google.genai import errors
     import httpx
+    if model.startswith("gemma"):
+        prompt, config = _gemma_call(prompt, config)
     overloaded = 0
     for delay in NETWORK_RETRY_DELAYS + [None]:
         try:

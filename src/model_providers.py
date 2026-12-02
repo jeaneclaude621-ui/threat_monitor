@@ -199,7 +199,7 @@ def check_gemini():
         return
     text = [n for n in names if not re.search(r"embed|tts|image|audio|live|veo|imagen|aqa|robotics|computer", n)]
     print("  Gemini models on this key:", ", ".join(text))
-    try_these = [n for n in text if n.startswith("gemma")][-6:]
+    try_these = [n for n in text if n.startswith("gemma") or re.fullmatch(r"gemini-(\d[\d.]*-flash(-lite)?|2\.5-pro|4-[a-z]+|flash-latest|pro-latest)", n)]
     for name in try_these:
         t = time.time()
         try:
