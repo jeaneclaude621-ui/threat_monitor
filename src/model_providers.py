@@ -23,9 +23,11 @@ chain goes on, so the morning sweep never goes there - the smaller work
     python3 src/model_providers.py check   # one tiny call each, printing the limits the providers report
 """
 import json
+import re
 import os
 import sys
 import time
+from pathlib import Path
 
 MISTRAL_URL = "https://api.mistral.ai/v1/chat/completions"
 GITHUB_URL = "https://models.github.ai/inference/chat/completions"
@@ -184,6 +186,31 @@ def check():
             print(f"  {name}: ! {str(e)[:300]}")
 
 
+def check_gemini():
+    """Version 3.58: what else the Gemini key can run, and one tiny call to
+    each Gemma model and the newest non-preview models (saves nothing)."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import common
+        client = common.get_client()
+        names = sorted(m.name.removeprefix("models/") for m in client.models.list())
+    except Exception as e:
+        print(f"  Gemini model list: ! {str(e)[:200]}")
+        return
+    text = [n for n in names if not re.search(r"embed|tts|image|audio|live|veo|imagen|aqa|robotics|computer", n)]
+    print("  Gemini models on this key:", ", ".join(text))
+    try_these = [n for n in text if n.startswith("gemma")][-6:]
+    for name in try_these:
+        t = time.time()
+        try:
+            out = common.ask_model('Svara med JSON {"ok": true, "sprak": "svenska"} och inget annat.',
+                                   max_tokens=60, model=name, fallback=False)
+            print(f"  {name}: {time.time() - t:.1f}s  {out.strip()[:80]}")
+        except Exception as e:
+            print(f"  {name}: ! {str(e)[:200]}")
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["check"]:
         check()
+        check_gemini()
