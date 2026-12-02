@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The morning report is started again when it has not come (Version 3.25):
-// at 05:30 and 07:00 Stockholm time, at most twice, never while a run goes.
+// at 04:30 and 06:00 Stockholm time (Version 3.57), at most twice, never while a run goes.
 //   node scripts/retry_test.mjs
 import { _test } from '../src/worker.js';
 const { retryMissingReport, startDueRuns, lastDueMs } = _test;
@@ -41,19 +41,24 @@ function makeEnv({ report = false, running = false } = {}) {
 const at = (hhmmZ) => Date.parse(`2026-11-06T${hhmmZ}:00Z`);
 
 let e = makeEnv();
-expect('05:00 is too early', (await retryMissingReport(e.env, at('04:00'))).retried, false);
-expect('05:30 without a report: first retry', (await retryMissingReport(e.env, at('04:30'))).attempt, 1);
+expect('04:00 is too early', (await retryMissingReport(e.env, at('03:00'))).retried, false);
+expect('04:30 without a report: first retry', (await retryMissingReport(e.env, at('03:30'))).attempt, 1);
 expect('the dispatch has no "at"', e.dispatched[0], { ref: 'main', inputs: { job: 'daily', test: 'false', at: '' } });
-expect('06:00: no second retry yet', (await retryMissingReport(e.env, at('05:00'))).retried, false);
-expect('07:00: second retry', (await retryMissingReport(e.env, at('06:00'))).attempt, 2);
-expect('07:30: never a third', (await retryMissingReport(e.env, at('06:30'))).retried, false);
+expect('05:30: no second retry yet', (await retryMissingReport(e.env, at('04:30'))).retried, false);
+expect('06:00: second retry', (await retryMissingReport(e.env, at('05:00'))).attempt, 2);
+expect('07:00: never a third', (await retryMissingReport(e.env, at('06:00'))).retried, false);
 expect('two dispatches in all', e.dispatched.length, 2);
 
 e = makeEnv({ report: true });
-expect('report here: no retry', (await retryMissingReport(e.env, at('04:30'))).reason, 'report here');
+expect('report here: no retry', (await retryMissingReport(e.env, at('03:30'))).reason, 'report here');
 
 e = makeEnv({ running: true });
-expect('a run still going: no retry', (await retryMissingReport(e.env, at('04:30'))).reason, 'a run is still going');
+expect('a run still going: no retry', (await retryMissingReport(e.env, at('03:30'))).reason, 'a run is still going');
+
+// Version 3.57: the morning report is due at 03:00.
+e = makeEnv();
+await startDueRuns(e.env, at('02:00'));   // 03:00 Stockholm
+expect('03:00: the morning report', e.dispatched.map((d) => [d.inputs.job, d.inputs.at]), [['daily', '3']]);
 
 // Version 3.26: Narrativ starts at half past, the others on the hour.
 e = makeEnv();
