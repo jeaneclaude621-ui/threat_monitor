@@ -34,8 +34,12 @@ class Stamp(unittest.TestCase):
         self.client.start()
         self.lite = mock.patch.object(common, "lite_model", lambda: "lite-x")
         self.lite.start()
+        # Version 3.65's flash chain is tested in test_flash_chain.py.
+        self.chain = mock.patch.object(common, "flash_chain", lambda: [])
+        self.chain.start()
 
     def tearDown(self):
+        self.chain.stop()
         self.mods.stop()
         self.client.stop()
         self.lite.stop()

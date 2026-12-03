@@ -231,6 +231,29 @@ def third_model() -> str:
     return name
 
 
+# Version 3.65: when the main model is overloaded or spent, the next plain
+# flash models before the light one: each has a free quota of its own and
+# writes nearly as well (models_check, 3 Dec 2026). FLASH_CHAIN overrides
+# it (comma-separated). A chain model that failed is not asked again in the
+# same run, so a bad morning costs minutes, not the job's time limit.
+FLASH_CHAIN_DEFAULT = ["gemini-3.7-flash", "gemini-3.6-flash", "gemini-4-hydrogen"]
+_chain = []
+_chain_down = set()
+
+
+def flash_chain() -> list:
+    if _chain:
+        return _chain[0]
+    names = [n.strip() for n in (os.environ.get("FLASH_CHAIN") or "").split(",") if n.strip()] or FLASH_CHAIN_DEFAULT
+    try:
+        listed = {m.name.removeprefix("models/") for m in get_client().models.list()}
+    except Exception:
+        listed = set()
+    out = [n for n in names if n != MODEL and (not listed or n in listed)]
+    _chain.append(out)
+    return out
+
+
 class ModelUnavailable(Exception):
     """The model is overloaded past OVERLOAD_RETRIES, or its quota is spent:
     worth trying the other model, unlike a bad request."""
@@ -337,7 +360,29 @@ def ask_model(prompt: str, system: str = None, max_tokens: int = 2000, model: st
         fallback = lite_model()
     used = name
     try:
-        response = _generate_with_retry(get_client(), prompt, config, name)
+        try:
+            response = _generate_with_retry(get_client(), prompt, config, name)
+        except ModelUnavailable as e0:
+            if name != MODEL:
+                raise
+            # The main model: the flash chain first (Version 3.65).
+            response = None
+            for alt in flash_chain():
+                if alt in _chain_down:
+                    continue
+                print(f"  ! {name} unavailable ({str(e0)[:120]}); trying {alt} (flash chain)")
+                try:
+                    response = _generate_with_retry(get_client(), prompt, config, alt)
+                    used = alt
+                    break
+                except ModelUnavailable as ec:
+                    _chain_down.add(alt)
+                    print(f"  ! {alt} unavailable too ({str(ec)[:120]})")
+                except Exception as ec:
+                    _chain_down.add(alt)
+                    print(f"  ! {alt} failed ({type(ec).__name__}: {str(ec)[:120]})")
+            if response is None:
+                raise
     except ModelUnavailable as e:
         if not fallback or fallback == name:
             raise NoModelAvailable(str(e)) from e
@@ -358,7 +403,8 @@ def ask_model(prompt: str, system: str = None, max_tokens: int = 2000, model: st
                 return _external_chain(prompt, system, max_tokens, want_json, name,
                                        f"{name}: {str(e)[:200]}; {fallback}: {str(e2)[:200]}; {third}: {str(e3)[:200]}")
             used = third
-    MODEL_CALLS.append({"model": used, "requested": name, "fallback": used != name})
+    # A flash-chain model is no reserve: the report is not held as preliminary for it.
+    MODEL_CALLS.append({"model": used, "requested": name, "fallback": used != name and used not in flash_chain()})
 
     candidate = (response.candidates or [None])[0]
     finish = getattr(candidate, "finish_reason", None)

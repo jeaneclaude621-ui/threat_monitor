@@ -298,8 +298,9 @@ def merge(state: dict, listed: list) -> dict:
         base["original"] = {"units": list(b.get("units") or []), "equipment": list(b.get("equipment") or [])}
         if prev:
             base.update({k: list(prev.get(k, [])) for k in ("units", "equipment", "changes")})
-            if prev.get("survey"):
-                base["survey"] = prev["survey"]
+            for k in ("survey", "osint"):   # osint: forces_osint.py (Version 3.65)
+                if prev.get(k):
+                    base[k] = prev[k]
             # An edit to the hand-kept list reaches the current holdings too:
             # what was added there is added, what was taken out is taken out.
             was = prev.get("original") or {"units": [], "equipment": []}
@@ -784,7 +785,9 @@ def payload(state: dict) -> dict:
             "note": "Baspositioner från Wikidata (CC0) och grunddatabasen. Förband, materiel och anfall från öppna källor, inte verifierat.",
             "bases": bases, "nights": state.get("nights", [])[-30:],
             # Units' current status from ISW (forces_isw.py): {id: {status_sv, status_as_of, status_source}}
-            "units": state.get("units", {})}
+            "units": state.get("units", {}),
+            # Russia's photo-confirmed equipment losses (Oryx, forces_osint.py)
+            "oryx": state.get("oryx")}
 
 
 def run(report: dict = None, pool=None, dry_run: bool = False):

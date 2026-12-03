@@ -87,9 +87,12 @@ JOBS = {
     "acled_backfill": ["src/acled.py", "backfill"],  # ACLED from 2022 into the incident log, once
     "acled_check": ["src/acled.py", "check"],  # sign-in and tier only
     "feeds_check": ["src/feed_prefilter.py", "--check-feeds"],  # every feed once, configured and candidates; saves nothing
+    "night": ["src/forces_osint.py", "nightly"],  # 01:30: the bases' open sources and Oryx (Version 3.65; no model calls)
+    "forces_osint_full": ["src/forces_osint.py", "full"],  # every base, all open sources, once
+    "forces_osint_check": ["src/forces_osint.py", "check"],  # one base, every source, saving nothing
     "incidents_backfill": ["src/incidents.py", "backfill"],  # the incident log from all saved reports  # reports the app has but the state lacks  # read the app as a guest: do guests reach it, are they counted  # the reserve models outside Gemini, one tiny call each
 }
-QUIET_JOBS = {"invites", "forces", "forces_survey", "strikes", "forces_images", "repush", "firms_check", "forces_places", "precision_sample", "og_image", "telegram", "telegram_stats", "telegram_check", "models_check", "guest_check", "restore_reports", "incidents", "incidents_backfill", "acled", "acled_backfill", "acled_check", "feeds_check"}   # forces: a manual extra run; the nightly one runs inside daily
+QUIET_JOBS = {"invites", "forces", "forces_survey", "strikes", "forces_images", "repush", "firms_check", "forces_places", "precision_sample", "og_image", "telegram", "telegram_stats", "telegram_check", "models_check", "guest_check", "restore_reports", "incidents", "incidents_backfill", "acled", "acled_backfill", "acled_check", "feeds_check", "forces_osint_full", "forces_osint_check"}   # forces: a manual extra run; the nightly one runs inside daily
 HOST = "cloud"
 
 # Jobs whose output belongs in the code repo, not the state repo: the weekly
@@ -240,7 +243,7 @@ def run_and_watch(script: list) -> tuple:
 
 # Warning lines that mean part of the run fell: refused access (401), a
 # spent quota (429), an overloaded service (503), or a step that failed.
-PARTIAL_MARKERS = re.compile(r"\b(401|429|503)\b|failed", re.IGNORECASE)
+PARTIAL_MARKERS = re.compile(r"\b(401|429|503)\b|failed|reducerad rapport", re.IGNORECASE)
 
 
 RECOVERED = re.compile(r"retrying|trying again|again in \d+ minutes", re.I)
@@ -277,6 +280,7 @@ def report_finished(run: dict, push=None):
     partial: true, so it is not left "running" on the status page."""
     if push is None:
         from app_sync import push_run as push
+        CURRENT_RUN.unlink(missing_ok=True)
     try:
         push(run)
         return
@@ -291,7 +295,33 @@ def report_finished(run: dict, push=None):
         log(f"! Run status upload failed: {e}")
 
 
+# Version 3.65: the run under way, for a step that runs when GitHub stops
+# the job (time limit or cancelled): it reports the run as failed, so it is
+# not left "running" on the status page. Outside both repos' trees.
+CURRENT_RUN = Path(os.environ.get("RUNNER_TEMP") or "/tmp") / "hm_current_run.json"
+
+
+def report_cancelled() -> int:
+    """`run_job.py --cancelled`: the workflow's `if: cancelled()` step."""
+    try:
+        run = json.loads(CURRENT_RUN.read_text())
+    except (FileNotFoundError, ValueError):
+        log("No run under way to report")
+        return 0
+    final = dict(run, status="failed", exit_code=None,
+                 warnings=(run.get("warnings") or []) + ["! Körningen stoppades av GitHub (tidsgräns eller avbruten) innan den var klar"],
+                 finished_at=datetime.now().astimezone().isoformat(timespec="seconds"))
+    report_finished(final)
+    CURRENT_RUN.unlink(missing_ok=True)
+    log(f"{run.get('job')} reported as stopped")
+    return 0
+
+
 def report_run(run: dict):
+    try:
+        CURRENT_RUN.write_text(json.dumps(run))
+    except OSError:
+        pass
     try:
         from app_sync import push_run
         push_run(run)
@@ -302,6 +332,8 @@ def report_run(run: dict):
 def main() -> int:
     # `run_job.py --checkpoint MSG`: a job saving the state mid-run
     # (daily_report.checkpoint), under the same lock as the end of a run.
+    if sys.argv[1:] == ["--cancelled"]:
+        return report_cancelled()
     if len(sys.argv) == 3 and sys.argv[1] == "--checkpoint":
         if has_remote() or (STATE_GIT / ".git").exists():
             with state_lock():

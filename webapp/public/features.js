@@ -17,6 +17,10 @@ export const AREAS = [
 ];
 
 export const FEATURES = [
+  { id: 'fler-kallor', area: 'styrkor', title: 'Fler källor om varje bas och Oryx-förluster', href: '#/styrkor', added: '2026-12-03',
+    desc: 'Varje bas på Styrkor har nu rutan Fler källor: vem som driver den och vilka förband som finns där enligt Wikidata, nyheter om satellitbilder av basen, Militarnyis rapporter om anfall (ukrainsk, märkt partsinlaga), analyser från OSW, RUSI, IISS, CSIS, FOI och ISW, och FAS om kärnvapen. Allt med källa och datum. Överst på Styrkor visar Oryx Rysslands fotobekräftade materielförluster per kategori. Läses varje natt kl. 01.30; alla baser har lästs en gång.', keywords: 'styrkor baser källor wikidata satellit militarnyi osw rusi iiss csis foi fas kärnvapen oryx förluster' },
+  { id: 'driftsakerhet', area: 'admin', title: 'Säkrare morgonrapport och larm vid reducerad rapport', href: '#/admin', added: '2026-12-03', admin: true,
+    desc: 'När huvudmodellen är överbelastad provas Gemini 3.7, 3.6 och 4-hydrogen innan reservmodellen tar över. En reducerad morgonrapport (reservmodell eller färre än fyra händelser) ger ett larm till administratörerna. En körning som GitHub stoppar visas som misslyckad i stället för att stå kvar som pågående. Nattläsningen kl. 01.30 syns på statussidan.', keywords: 'modell kedja reserv larm reducerad rapport körning stoppad nattläsning status' },
   { id: 'gor-rapport', area: 'idag', title: 'Gör rapport direkt från hotindexrutan', href: '#/veckorapport', added: '2026-12-03',
     desc: 'Under Dagens brief i hotindexrutan finns knappen Gör rapport, som öppnar Egen underrättelserapport. Rutan är tätare så att båda får plats.', keywords: 'gör rapport egen rapport knapp hotindex idag' },
   { id: 'rapportarkiv', area: 'arkiv', title: 'Rapportarkiv för egna rapporter', href: '#/rapportarkiv', added: '2026-12-03',

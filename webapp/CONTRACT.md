@@ -1489,3 +1489,22 @@ A signed-in person (not a guest) builds a brief of at most three A4 pages for a 
 - The index box on Idag has two stacked buttons to the right of the figures: "Dagens brief"
   (the Super Executive sheet) and "Gör rapport" (a link to `#/veckorapport`). The box is a
   little tighter (padding, figure size). No new data.
+
+## Version 3.65: more open sources on the bases, the 01:30 night, a safer morning
+
+**Bases.** `src/forces_osint.py` reads, per base, without model calls:
+- Wikidata (P137 operator, P466 occupant without end time, P571 inception), labels in Swedish or English;
+- Google News: satellite-image news (`"<name>" satellite …`), and analysis from OSW, RUSI, IISS, CSIS, FOI and ISW (site queries);
+- Militarnyi's WordPress search (kind `anfall`, `partisan: true`);
+- FAS's WordPress search (kind `karnvapen`) for missile and naval bases and bases with strategic systems.
+
+Items pass `blocklist.blocked` (no Russian state media, no Telegram); a headline must contain the base's name. Ukrainian outlets get `partisan: true`. Each base's `osint` is `{date, wikidata: {label_en, operators, occupants, inception}, items: [{kind, outlet, title, url, date, partisan}]}` with at most 6 items per kind; `forces.merge` keeps it. The state's `oryx` is `{date, url, total, categories: [{name, name_sv, total, destroyed, damaged, abandoned, captured}]}` (Russia only); `payload()` passes it on.
+
+Modes: `full` (every base; the job `forces_osint_full`, run once), `nightly` (Oryx plus the 40 bases read longest ago, each re-read after 14 days; the job `night`), `check` (one base, nothing saved). A base whose sources met an error is due again the next night; a source that fails 8 times in a row is left for the rest of the run. Each source's reads go to `PUT /api/ingest/reads` (kind `web`).
+
+**The night run.** The job `night` runs at 01:30 Stockholm: `RUN_JOBS.night` (`minute: 30`) in the Worker, with the half-hour dispatch cron now `30 0,6,7,10,11,14,15,23 * * *` (also in wrangler.jsonc), and the fallback cron `30 23,0 * * *` with `--at 1` in scheduled-jobs.yml.
+
+**Models.** When the main model is overloaded or spent, `ask_model` tries `FLASH_CHAIN` (default gemini-3.7-flash, gemini-3.6-flash, gemini-4-hydrogen; only the ones the key lists) before the light model. Any call on the main model does this, `fallback=False` included. A chain model that fails is skipped for the rest of the process. An answer from the chain does not count as a reserve answer (`fallback: false` in `MODEL_CALLS`).
+
+**Alarms.** The morning report prints `! Reducerad rapport: …` when the reserve model wrote the sweep or it has fewer than 4 events. The run is then `partial`, and `ingestRun` pushes an alarm to the admins. A workflow step with `if: cancelled()` runs `run_job.py --cancelled`, which reports the run under way (`$RUNNER_TEMP/hm_current_run.json`) as `failed` with a warning. This step is in scheduled-jobs, trends and authorities.
+

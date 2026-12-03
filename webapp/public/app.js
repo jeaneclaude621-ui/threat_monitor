@@ -3500,6 +3500,44 @@ function surveyBlock(sv) {
       sv.source ? externalButton(sv.source.url, { outlet: sv.source.outlet }, sv.source.outlet) : null));
 }
 
+// Version 3.65: the base's other open sources (src/forces_osint.py):
+// Wikidata's facts and news of satellite images, strikes, analysis and
+// nuclear weapons, each with outlet and date; Ukrainian outlets marked.
+const OSINT_KIND = { satellit: 'Satellitbilder', anfall: 'Anfall', analys: 'Analys', karnvapen: 'Kärnvapen' };
+function osintBlock(o) {
+  if (!o) return null;
+  const wd = o.wikidata || {};
+  const facts = [wd.operators && wd.operators.length ? `Drivs av ${wd.operators.join(', ')}` : null,
+    wd.occupants && wd.occupants.length ? `Förband: ${wd.occupants.join(', ')}` : null,
+    wd.inception ? `Sedan ${wd.inception}` : null].filter(Boolean);
+  const items = o.items || [];
+  if (!facts.length && !items.length) return null;
+  const groups = Object.keys(OSINT_KIND).map((k) => [k, items.filter((x) => x.kind === k)]).filter(([, l]) => l.length);
+  return h('div', { class: 'fosint' },
+    h('h3', { class: 'fsub' }, 'Fler källor'),
+    facts.length ? h('p', { class: 'small' }, h('b', null, 'Wikidata: '), facts.join(' · ')) : null,
+    groups.map(([k, l]) => h('div', null,
+      h('p', { class: 'small fosint-k' }, OSINT_KIND[k]),
+      h('ul', { class: 'fosint-list' }, l.map((x) => h('li', null,
+        h('a', { href: x.url, target: '_blank', rel: 'noopener noreferrer' }, x.title),
+        h('span', { class: 'small muted' }, ` · ${x.outlet}${x.date ? `, ${dateShort(x.date)} ${x.date.slice(0, 4)}` : ''}`),
+        x.partisan ? h('span', { class: 'small muted' }, ' · partsinlaga') : null))))),
+    h('p', { class: 'small muted' }, `Läst ${o.date ? dateShort(o.date) : '–'}: Wikidata, Militarnyi, FAS samt nyheter om satellitbilder och analyser (OSW, RUSI, IISS, CSIS, FOI, ISW). Rubriker från öppna källor, inte verifierat.`));
+}
+
+// Russia's photo-confirmed equipment losses (Oryx), on Styrkor.
+function oryxCard(o) {
+  if (!o || !(o.categories || []).length) return null;
+  const top = o.categories.slice().sort((a, b) => b.total - a.total).slice(0, 12);
+  return foldCard('oryx', 'Ryska materielförluster (Oryx)', o.total ? `${o.total.toLocaleString('sv-SE')} st` : null,
+    h('p', { class: 'small muted' }, 'Förluster som styrkts med foto eller video: ett golv, inte hela antalet. Förstörda, skadade, övergivna och tagna.'),
+    h('div', { class: 'card list' }, top.map((c) => h('div', { class: 'row' },
+      h('span', { class: 'row-main' }, h('span', { class: 'row-title' }, c.name_sv || c.name),
+        h('span', { class: 'row-sub' }, [c.destroyed ? `${c.destroyed} förstörda` : null, c.captured ? `${c.captured} tagna` : null].filter(Boolean).join(' · '))),
+      h('span', { class: 'fkit-n' }, c.total.toLocaleString('sv-SE'))))),
+    h('p', { class: 'small muted' }, `Läst ${dateShort(o.date)}. `, externalButton(o.url, { outlet: 'Oryx' }, 'Oryx')));
+}
+
 function forcesSeg(strikes) {
   return h('div', { class: 'seg', role: 'group', 'aria-label': 'Visa' },
     h('button', { type: 'button', 'aria-pressed': String(!strikes), onclick: () => { location.hash = '#/styrkor'; } }, 'Ryska baser'),
@@ -3996,6 +4034,7 @@ async function viewForces() {
           h('span', null, h('b', null, `${dateShort(c.date)}: ${forceChangeText(c)}`),
             c.to_base ? ` → ${otherBase(c.to_base)}` : '', c.from_base ? ` (från ${otherBase(c.from_base)})` : '',
             h('br'), c.text_sv, ' ', forceSources(c.sources)))))) : null,
+      osintBlock(b.osint),
       !about && !kit.length && !units.length
         ? h('p', { class: 'small muted' }, sv ? 'Bara position och typ är kända.' : 'Bara position och typ är kända än. Veckosökningen läser basens Wikipedia-artikel inom en vecka.') : null,
       h('div', null, h('h3', { class: 'fsub' }, 'Länkar'),
@@ -4044,6 +4083,7 @@ async function viewForces() {
     otherWeek.length ? foldCard('other', 'Andra anfall i Ryssland och ockuperade områden, senaste veckan', String(otherWeek.length),
       h('p', { class: 'small muted' }, 'Raffinaderier, depåer, fabriker, hamnar och andra mål utanför baslistan. Satellitkartan visar NASA:s brandpunkter på platsen dagen för anfallet och dagen efter.'),
       h('ul', { class: 'coa-signs' }, otherWeek.map(otherStrikeRow))) : null,
+    oryxCard(data.oryx),
     h('p', { class: 'small muted' }, `${bases.length} baser: ${counts.anfallen} anfallna senaste 30 dagarna, ${counts.aktiv} med kända förband, ${counts['okänd']} bara position.`),
     search, sugg, chips,
     h('div', { class: 'fmap-wrap card' }, svg, tools, mini.svg),
@@ -5971,6 +6011,11 @@ function runsSection(runs) {
 // What has changed, newest first. Added to by hand with each change worth
 // telling the admins about.
 const RELEASE_NOTES = [
+  ['2026-12-03', 'Fler källor om baserna och säkrare morgonrapport', [
+    'Styrkor: varje bas har rutan Fler källor med Wikidata, nyheter om satellitbilder, Militarnyi (märkt partsinlaga), analysinstitut (OSW, RUSI, IISS, CSIS, FOI, ISW) och FAS om kärnvapen. Oryx visar Rysslands fotobekräftade materielförluster.',
+    'En ny nattläsning kl. 01.30 håller källorna uppdaterade; alla baser lästes in en gång från början.',
+    'Morgonrapporten provar fler Gemini-modeller innan reservmodellen tar över, och en reducerad rapport ger larm. Körningar som GitHub stoppar visas som misslyckade.',
+  ]],
   ['2026-12-03', 'Gör rapport i hotindexrutan', [
     'Under Dagens brief i hotindexrutan finns nu Gör rapport, som tar dig direkt till Egen underrättelserapport. Rutan är något tätare.',
   ]],

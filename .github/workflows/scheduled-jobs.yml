@@ -12,6 +12,7 @@ name: Scheduled jobs
 
 on:
   schedule:
+    - cron: "30 23,0 * * *"      # night: the bases' open sources, 01:30 Stockholm (Version 3.65)
     - cron: "0 1,2 * * *"        # daily report, 03:00 Stockholm (Version 3.57)
     - cron: "30 10,11,14,15 * * *"   # thread monitor, 12:00 and 16:00 Stockholm (at :30, so a queued one never cancels a pending daily)
     - cron: "17 13 * * 3"        # forces_images: photos for the foundation database, Wednesdays
@@ -20,7 +21,7 @@ on:
       job:
         description: Job to run
         type: choice
-        options: [hourly, daily, forces, forces_survey, strikes, forces_images, repush, firms_check, forces_places, precision_sample, og_image, models_check, guest_check, restore_reports, incidents, incidents_backfill, acled, acled_backfill, acled_check, feeds_check]   # models_check: one tiny call to each reserve model: Workers AI, Mistral, GitHub Models (Version 3.38); forces: the forces map alone (it also runs after daily); forces_images: the weekly photo job; repush: send the saved report and maps to the app again, no model calls; firms_check: is FIRMS_MAP_KEY valid (no state change); forces_places: place the last nights' other strikes again and print where (saves nothing)
+        options: [hourly, daily, forces, forces_survey, strikes, forces_images, repush, firms_check, forces_places, precision_sample, og_image, models_check, guest_check, restore_reports, incidents, incidents_backfill, acled, acled_backfill, acled_check, feeds_check, night, forces_osint_full, forces_osint_check]   # models_check: one tiny call to each reserve model: Workers AI, Mistral, GitHub Models (Version 3.38); forces: the forces map alone (it also runs after daily); forces_images: the weekly photo job; repush: send the saved report and maps to the app again, no model calls; firms_check: is FIRMS_MAP_KEY valid (no state change); forces_places: place the last nights' other strikes again and print where (saves nothing)
       test:
         description: "Test run: mail to the sender only, no app upload, nothing saved"
         type: boolean
@@ -90,7 +91,9 @@ jobs:
           DISPATCH_AT: ${{ inputs.at }}
         run: |
           set -o pipefail
-          if [ "$SCHEDULE" = "0 1,2 * * *" ]; then
+          if [ "$SCHEDULE" = "30 23,0 * * *" ]; then
+            ARGS="--at 1 night"
+          elif [ "$SCHEDULE" = "0 1,2 * * *" ]; then
             ARGS="--at 3 daily"
           elif [ "$SCHEDULE" = "17 13 * * 3" ]; then
             ARGS="forces_images"
@@ -108,6 +111,16 @@ jobs:
           fi
           JOB="${ARGS##* }"
           python schedule/run_job.py $ARGS 2>&1 | tee -a "data/logs/${JOB}_run_cloud.log"
+
+      # Version 3.65: GitHub stopped the job (time limit or cancelled): the
+      # run is reported as failed instead of staying "running" in the app.
+      - name: Report a stopped run
+        if: cancelled()
+        env:
+          HOTMONITOR_URL: ${{ secrets.HOTMONITOR_URL }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: python schedule/run_job.py --cancelled
 
       - name: Keep the report deck
         if: always()

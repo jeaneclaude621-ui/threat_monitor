@@ -1421,3 +1421,9 @@ span.feat-glow { min-height: 22px; padding: 0 9px; font-size: 12px; }
 /* Version 3.64: the index box a little tighter */
 .hero { padding: 10px 12px; gap: 6px; }
 .hero-value { font-size: 31px; }
+
+/* Version 3.65: the base's other open sources */
+.fosint .fosint-k { font-weight: 600; margin: 8px 0 2px; color: var(--muted, #8a93a3); text-transform: uppercase; letter-spacing: .04em; font-size: 11px; }
+.fosint-list { margin: 0; padding-left: 18px; }
+.fosint-list li { margin: 3px 0; font-size: 14px; line-height: 1.35; }
+.fosint-list a { color: inherit; text-decoration: underline; text-decoration-color: rgba(127,127,127,.5); }

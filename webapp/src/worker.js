@@ -74,6 +74,8 @@ const INVITE_ID_RE = /^[0-9a-f-]{36}$/;
 // Scheduled runs (Version 3.4), in Stockholm hours. Mirrors the schedule in
 // .github/workflows/scheduled-jobs.yml.
 const RUN_JOBS = {
+  // Version 3.65: the night's reading of the bases' open sources, before the morning run.
+  night: { label: 'Nattläsning', hours: [1], minute: 30, maxMinutes: 60, workflow: 'scheduled-jobs.yml' },
   daily: { label: 'Morgonrapport', hours: [3], maxMinutes: 60, workflow: 'scheduled-jobs.yml' },
   hourly: { label: 'Trådbevakning', hours: [12, 16], maxMinutes: 20, workflow: 'scheduled-jobs.yml' },
   // Version 3.26: half past, so it does not start with the thread check at 12 and 21.
@@ -90,7 +92,7 @@ const MAC_QUIET_MIN = 30;
 // winter time; startDueRuns starts only the jobs due at the Stockholm hour.
 const DISPATCH_CRON = '0 1,2,5,6,10,11,14,15 * * *';
 // The jobs due at half past (`minute: 30` in RUN_JOBS), same idea.
-const DISPATCH_CRON_HALF = '30 6,7,10,11,14,15 * * *';          // the invitation job (GitHub Actions) polls every 5 min; its cron can lag
+const DISPATCH_CRON_HALF = '30 0,6,7,10,11,14,15,23 * * *';          // the invitation job (GitHub Actions) polls every 5 min; its cron can lag
 
 // Reasons written to security_log (CONTRACT.md, Version 2).
 const R = {
@@ -2067,6 +2069,20 @@ async function ingestRun(request, env, id) {
     env.DB.prepare('DELETE FROM runs WHERE started_at < ?')
       .bind(new Date(Date.now() - RUNS_KEEP_DAYS * 86400000).toISOString()),
   ]);
+  // Version 3.65: a reduced morning report (the reserve model wrote it, or
+  // few events) is an alarm to the admins, once per run.
+  const reduced = b.status !== 'running' && warnings.find((w) => /Reducerad rapport/i.test(w));
+  if (reduced) {
+    try {
+      await pushTo(env, { adminsOnly: true, pref: 'alarm' }, {
+        title: `${(RUN_JOBS[b.job] || {}).label || b.job}: reducerad rapport`,
+        body: reduced.replace(/^[!\s]+/, '').slice(0, 160),
+        url: '/#/admin',
+      }, 'high');
+    } catch (err) {
+      console.error('reduced-report alarm failed', err.message);
+    }
+  }
   return json({ ok: true });
 }
 

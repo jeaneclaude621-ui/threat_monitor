@@ -77,3 +77,13 @@ jobs:
           else
             python schedule/run_job.py trends
           fi
+
+      # Version 3.65: GitHub stopped the job (time limit or cancelled): the
+      # run is reported as failed instead of staying "running" in the app.
+      - name: Report a stopped run
+        if: cancelled()
+        env:
+          HOTMONITOR_URL: ${{ secrets.HOTMONITOR_URL }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: python schedule/run_job.py --cancelled

@@ -858,6 +858,12 @@ Respond as strict JSON:
     result["index_checks"] = result.get("index_checks", []) + check_band_condition(result)
     if result.get("sweep_reduced"):
         result["index_checks"] += hold_reserve_day(result, week)
+    # Version 3.65: a reduced report raises an alarm in the app (the run's
+    # warning line; the Worker pushes it to the admins).
+    n_events = len(result.get("events") or [])
+    if result.get("sweep_reduced") or n_events < REDUCED_EVENTS:
+        why = "reservmodellen skrev svepet" if result.get("sweep_reduced") else f"bara {n_events} händelser"
+        print(f"  ! Reducerad rapport: {why} ({', '.join(by['models']) or 'okänd modell'})")
     result["index_checks"] += hold_band_floor(result, week) + limit_daily_move(result, week)
     result["operator_influence"] = operator_weight.apply_to_index(result, trace)
     limit_ukraine_only(result)
@@ -867,6 +873,9 @@ Respond as strict JSON:
     if not result.get("deescalation_factors"):
         print("  ! No de-escalation factors identified - index may be drifting upward unchecked")
     return result
+
+
+REDUCED_EVENTS = 4   # fewer events than this in the morning report: an alarm (Version 3.65)
 
 
 def verified_refs(refs, report_date, search_results) -> list:

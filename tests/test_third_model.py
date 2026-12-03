@@ -19,9 +19,11 @@ class ThirdModel(unittest.TestCase):
     def setUp(self):
         common._lite[:] = ["lite-x"]
         common._third[:] = ["third-x"]
+        common._chain[:] = [[]]   # the flash chain (Version 3.65) is tested in test_flash_chain.py
         common.MODEL_CALLS.clear()
 
     def tearDown(self):
+        common._chain.clear()
         common._lite.clear()
         common._third.clear()
 
