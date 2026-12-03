@@ -41,7 +41,7 @@ async function sha256(text) {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
-const mayRead = (row, who) => row && (row.email === GUEST_OWNER || (!isGuest(who) && (row.email === who.email || who.role === 'admin')));
+const mayRead = (row, who) => row && (row.email === GUEST_OWNER || row.shared === 1 || (!isGuest(who) && (row.email === who.email || who.role === 'admin')));
 const STALE_MS = 25 * 60000;                  // a run that never reported back
 export const SECTION_KEYS = ['index', 'events', 'updates', 'assessment', 'courses', 'authorities', 'incidents', 'forces', 'strikes', 'narratives'];
 const MODES = new Set(['med', 'fokus', 'ut']);
@@ -366,8 +366,10 @@ export async function createBrief(env, who, body, dispatch) {
   }
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
-  await env.DB.prepare(`INSERT INTO briefs (id, email, created_at, period_from, period_to, title, status, spec, mail, mail_to, mail_hash, format)
-    VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?)`).bind(id, owner, now, spec.from, spec.to, spec.title || null, data, spec.mail ? 1 : 0, mailTo, mailHash, spec.format).run();
+  // Version 3.63: in the common archive unless the maker says no.
+  const shared = body.share === false ? 0 : 1;
+  await env.DB.prepare(`INSERT INTO briefs (id, email, created_at, period_from, period_to, title, status, spec, mail, mail_to, mail_hash, format, shared)
+    VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?, ?)`).bind(id, owner, now, spec.from, spec.to, spec.title || null, data, spec.mail ? 1 : 0, mailTo, mailHash, spec.format, shared).run();
   try {
     await dispatch(id);
   } catch (e) {
@@ -396,17 +398,20 @@ export async function listBriefs(env, who) {
 
 export async function getBrief(env, who, id) {
   await ensureBriefTable(env);
-  const row = await env.DB.prepare(`SELECT ${PUBLIC_COLS}, email FROM briefs WHERE id = ?`).bind(id).first();
+  const row = await env.DB.prepare(`SELECT ${PUBLIC_COLS}, email, shared FROM briefs WHERE id = ?`).bind(id).first();
   if (!mayRead(row, who)) throw new BriefError(404, 'no such brief');
   delete row.email;
+  row.shared = !!row.shared;
   return shape(row);
 }
 
 export async function briefPdf(env, who, id) {
   await ensureBriefTable(env);
-  const row = await env.DB.prepare('SELECT email, pdf, period_from, period_to, format FROM briefs WHERE id = ?').bind(id).first();
+  const row = await env.DB.prepare('SELECT email, pdf, period_from, period_to, format, shared FROM briefs WHERE id = ?').bind(id).first();
   if (!mayRead(row, who)) throw new BriefError(404, 'no such brief');
   if (!row.pdf) throw new BriefError(404, 'the PDF is not ready');
+  // Version 3.63: how often the files are fetched (best effort).
+  try { await env.DB.prepare('UPDATE briefs SET downloads = downloads + 1 WHERE id = ?').bind(id).run(); } catch { /* before 0023 */ }
   const bytes = row.pdf instanceof ArrayBuffer ? new Uint8Array(row.pdf) : new Uint8Array(row.pdf);
   return new Response(bytes, {
     status: 200,
@@ -464,4 +469,43 @@ export async function ingestBrief(env, request, id) {
   if (!sets.length) throw new BriefError(400, 'nothing to change');
   await env.DB.prepare(`UPDATE briefs SET ${sets.join(', ')} WHERE id = ?`).bind(...args, id).run();
   return { ok: true };
+}
+
+// ---------------------------------------------------------------- the archive (Version 3.63)
+// Every finished brief its maker shared, for everyone: title, period, focus,
+// question, format and the file. Never who made it or where it was mailed.
+export async function briefArchive(env, url) {
+  await ensureBriefTable(env);
+  const q = String(url.searchParams.get('q') || '').trim().toLowerCase().slice(0, 80);
+  const sort = url.searchParams.get('sort');
+  const format = url.searchParams.get('format');
+  const order = sort === 'period' ? 'period_to DESC, created_at DESC' : sort === 'popular' ? 'downloads DESC, created_at DESC' : 'created_at DESC';
+  const where = ["shared = 1", "status = 'done'"];
+  const args = [];
+  if (format === 'pdf' || format === 'pptx') { where.push("COALESCE(format, 'pdf') = ?"); args.push(format); }
+  if (q) {
+    where.push("(lower(COALESCE(title, '')) LIKE ? OR lower(json_extract(spec, '$.question')) LIKE ? OR lower(json_extract(spec, '$.focus')) LIKE ? OR period_from LIKE ? OR period_to LIKE ?)");
+    const like = `%${q.replace(/[%_]/g, '')}%`;
+    args.push(like, like, like, like, like);
+  }
+  const { results } = await env.DB.prepare(`SELECT id, created_at, period_from, period_to, title, pages, COALESCE(format, 'pdf') AS format, downloads,
+      json_extract(spec, '$.focus') AS focus, json_extract(spec, '$.question') AS question, json_extract(spec, '$.audience') AS audience
+    FROM briefs WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT 100`).bind(...args).all();
+  return results.map((r) => ({ ...r, focus: parse(r.focus, []) || [] }));
+}
+
+// How often briefs are made, finish, are mailed and fetched (admin status).
+export async function briefStats(env, days = 30) {
+  try {
+    const since = new Date(Date.now() - days * 86400000).toISOString();
+    const r = await env.DB.prepare(`SELECT COUNT(*) AS made,
+        SUM(status = 'done') AS done,
+        SUM(status = 'failed' OR (status IN ('queued', 'running') AND created_at < ?)) AS failed,
+        SUM(mail = 1) AS mail_wanted, SUM(mailed_at IS NOT NULL) AS mailed,
+        SUM(mail = 1 AND mailed_at IS NULL AND status = 'done') AS mail_failed,
+        SUM(COALESCE(format, 'pdf') = 'pptx') AS pptx, SUM(email = 'guest') AS guests,
+        SUM(shared = 1 AND status = 'done') AS shared, SUM(downloads) AS downloads
+      FROM briefs WHERE created_at > ?`).bind(new Date(Date.now() - STALE_MS).toISOString(), since).first();
+    return Object.fromEntries(Object.entries(r || {}).map(([k, v]) => [k, v || 0]));
+  } catch { return null; }
 }

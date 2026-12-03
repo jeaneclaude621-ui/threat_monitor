@@ -87,5 +87,9 @@ export const MIGRATIONS = [
  {
   "name": "0022_brief_format.sql",
   "sql": "-- Version 3.62: a brief is a PDF report or a presentation (.pptx); the file\n-- is in the same `pdf` column either way.\nALTER TABLE briefs ADD COLUMN format TEXT;\n"
+ },
+ {
+  "name": "0023_reliability_archive.sql",
+  "sql": "-- Version 3.63: how often things work.\n-- source_reads: each read of a source (RSS feed, narrative source), summed\n-- per day: how many reads, how many failed, the last error. Sent by the\n-- jobs after each read (PUT /api/ingest/reads).\nCREATE TABLE IF NOT EXISTS source_reads (\n  day        TEXT NOT NULL,\n  source     TEXT NOT NULL,\n  kind       TEXT NOT NULL,\n  reads      INTEGER NOT NULL DEFAULT 0,\n  failed     INTEGER NOT NULL DEFAULT 0,\n  items      INTEGER NOT NULL DEFAULT 0,\n  last_error TEXT,\n  last_at    TEXT,\n  PRIMARY KEY (day, source)\n);\n-- briefs: shared in the common report archive (no name, no address), and\n-- how many times the file was fetched.\nALTER TABLE briefs ADD COLUMN shared INTEGER NOT NULL DEFAULT 0;\nALTER TABLE briefs ADD COLUMN downloads INTEGER NOT NULL DEFAULT 0;\nCREATE INDEX IF NOT EXISTS briefs_shared ON briefs (shared, created_at);\n"
  }
 ];

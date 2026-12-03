@@ -534,6 +534,11 @@ export function briefSource(from, to) {
   return getJSON(`/api/brief/source?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
 }
 export function listBriefs() { return getJSON('/api/brief'); }
+// Version 3.63: the common archive of the reports people shared.
+export function briefArchive({ q = '', sort = 'new', format = '' } = {}) {
+  const p = new URLSearchParams({ q, sort, format });
+  return getJSON(`/api/brief/archive?${p}`);
+}
 export function getBrief(id) { return getJSON(`/api/brief/${encodeURIComponent(id)}`); }
 export function createBrief(body) {
   return getJSON('/api/brief', {

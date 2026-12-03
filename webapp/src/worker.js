@@ -31,7 +31,7 @@
  *   without e-mail addresses; everything else still needs a login.
  */
 
-import { briefSource, createBrief, listBriefs, getBrief, briefPdf, exportBrief, ingestBrief, BriefError } from './brief.js';
+import { briefSource, createBrief, listBriefs, getBrief, briefPdf, exportBrief, ingestBrief, briefArchive, briefStats, BriefError } from './brief.js';
 import { MIGRATIONS } from './migrations.js';
 import { sendPush, allowedEndpoint, b64uDecode, checkPoint } from './webpush.js';
 
@@ -517,6 +517,13 @@ async function dispatch(req, path, method, who) {
     return ingestRun(request, env, m[1]);
   }
 
+  // Version 3.63: each read of a source, summed per day.
+  if (path === '/api/ingest/reads') {
+    allow(method, 'PUT');
+    requireMachine(who);
+    return ingestReads(request, env);
+  }
+
   if (path === '/api/export/sources') {
     allow(method, 'GET');
     requireMachine(who);
@@ -577,6 +584,10 @@ async function routeBrief(req, path, method, who) {
     const body = await readJson(request);
     return json(await createBrief(env, who, body,
       (id) => dispatchWorkflow(env, 'brief.yml', { brief_id: id })), 201);
+  }
+  if (path === '/api/brief/archive') {
+    allow(method, 'GET');
+    return json(await briefArchive(env, url));
   }
   if (path === '/api/brief/source') {
     allow(method, 'GET');
@@ -1955,7 +1966,68 @@ async function status(env) {
     guests: await guestStats(env),
     invites_shared: await inviteStats(env),
     runs: await runsStatus(env, Date.now(), invites.n, invitePull ? invitePull.value : null),
+    reliability: await reliability(env),
   });
+}
+
+// ---------------------------------------------------------------------------
+// How often it works (Version 3.63): runs per job, reads per source and the
+// users' own reports, the last 30 days.
+// ---------------------------------------------------------------------------
+const READS_KEEP_DAYS = 120;
+const READ_KINDS = new Set(['rss', 'trends', 'authority', 'web', 'api']);
+
+async function ingestReads(request, env) {
+  const b = await readJson(request);
+  const list = b && Array.isArray(b.reads) ? b.reads : null;
+  if (!list || list.length > 400) throw new HttpError(400, 'reads must be a list of at most 400');
+  const now = new Date().toISOString();
+  const day = now.slice(0, 10);
+  const stmts = [];
+  for (const r of list) {
+    if (!r || typeof r.source !== 'string' || !r.source.trim()) continue;
+    const kind = READ_KINDS.has(r.kind) ? r.kind : 'web';
+    const failed = r.ok === false ? 1 : 0;
+    const items = Number.isInteger(r.items) && r.items >= 0 ? Math.min(r.items, 100000) : 0;
+    const err = failed && typeof r.error === 'string' ? r.error.slice(0, 200) : null;
+    stmts.push(env.DB.prepare(`INSERT INTO source_reads (day, source, kind, reads, failed, items, last_error, last_at) VALUES (?, ?, ?, 1, ?, ?, ?, ?)
+      ON CONFLICT(day, source) DO UPDATE SET reads = reads + 1, failed = failed + excluded.failed, items = items + excluded.items,
+        last_error = COALESCE(excluded.last_error, last_error), last_at = excluded.last_at`)
+      .bind(day, r.source.trim().slice(0, 120), kind, failed, items, err, now));
+  }
+  if (!stmts.length) return json({ ok: true, stored: 0 });
+  stmts.push(env.DB.prepare('DELETE FROM source_reads WHERE day < ?').bind(new Date(Date.now() - READS_KEEP_DAYS * 86400000).toISOString().slice(0, 10)));
+  try {
+    await env.DB.batch(stmts);
+  } catch (e) {
+    if (/no such table/i.test(e.message)) throw new HttpError(503, 'migration 0023_reliability_archive has not run');
+    throw e;
+  }
+  return json({ ok: true, stored: stmts.length - 1 });
+}
+
+async function reliability(env, days = 30) {
+  const since = new Date(Date.now() - days * 86400000).toISOString();
+  const out = { days, runs: [], sources: [], briefs: null, models: [] };
+  try {
+    const { results } = await env.DB.prepare(`SELECT job, COUNT(*) AS runs, SUM(status = 'ok') AS ok, SUM(status = 'partial') AS partial,
+        SUM(status = 'failed') AS failed, SUM(status = 'running' AND started_at < ?) AS hung, MAX(started_at) AS last
+      FROM runs WHERE started_at > ? GROUP BY job ORDER BY runs DESC`).bind(new Date(Date.now() - 6 * 3600000).toISOString(), since).all();
+    out.runs = results.map((r) => ({ ...r, label: (RUN_JOBS[r.job] || {}).label || null }));
+  } catch { /* no runs yet */ }
+  try {
+    const { results } = await env.DB.prepare(`SELECT source, kind, SUM(reads) AS reads, SUM(failed) AS failed, SUM(items) AS items,
+        MAX(last_at) AS last_at, (SELECT s2.last_error FROM source_reads s2 WHERE s2.source = s.source AND s2.last_error IS NOT NULL ORDER BY s2.day DESC LIMIT 1) AS last_error,
+        (SELECT s3.failed = s3.reads FROM source_reads s3 WHERE s3.source = s.source ORDER BY s3.day DESC LIMIT 1) AS failing_now
+      FROM source_reads s WHERE day >= ? GROUP BY source, kind ORDER BY (1.0 * SUM(failed) / SUM(reads)) DESC, SUM(reads) DESC`).bind(since.slice(0, 10)).all();
+    out.sources = results;
+  } catch { /* before 0023 */ }
+  out.briefs = await briefStats(env, days);
+  try {
+    const { results } = await env.DB.prepare('SELECT date, calls FROM ai_usage WHERE date >= ? ORDER BY date DESC').bind(since.slice(0, 10)).all();
+    out.models = results;
+  } catch { /* no Workers AI use */ }
+  return out;
 }
 
 // ---------------------------------------------------------------------------
@@ -1965,7 +2037,8 @@ async function ingestRun(request, env, id) {
   if (!RUN_ID_RE.test(id)) throw new HttpError(400, 'run id must be 32 hex characters');
   const b = await readJson(request);
   if (!b || typeof b !== 'object' || Array.isArray(b)) throw new HttpError(400, 'body must be a JSON object');
-  if (!Object.hasOwn(RUN_JOBS, b.job)) throw new HttpError(400, `job must be one of ${Object.keys(RUN_JOBS).join(', ')}`);
+  // Version 3.63: every job reports its runs, not only the four with a schedule light.
+  if (typeof b.job !== 'string' || !/^[a-z][a-z0-9_]{1,31}$/.test(b.job)) throw new HttpError(400, 'job must be a job name');
   if (b.host !== 'mac' && b.host !== 'cloud') throw new HttpError(400, "host must be 'mac' or 'cloud'");
   // 'partial': it exited 0 but part of it fell (401, 429, 503 in its warnings).
   if (!['running', 'ok', 'partial', 'failed'].includes(b.status)) throw new HttpError(400, "status must be 'running', 'ok', 'partial' or 'failed'");
@@ -2042,7 +2115,9 @@ function runHealth(spec, last, nowMs) {
 }
 
 async function runsStatus(env, nowMs, pendingInvites, invitePullAt) {
-  const { results } = await env.DB.prepare('SELECT * FROM runs ORDER BY started_at DESC LIMIT 30').all();
+  const jobNames = Object.keys(RUN_JOBS);
+  const { results } = await env.DB.prepare(`SELECT * FROM runs WHERE job IN (${jobNames.map(() => '?').join(', ')}) ORDER BY started_at DESC LIMIT 30`)
+    .bind(...jobNames).all();
   const recent = results.map((r) => ({ ...r, warnings: JSON.parse(r.warnings || '[]') }));
   const jobs = Object.entries(RUN_JOBS).map(([job, spec]) => {
     const last = results.find((r) => r.job === job) || null;

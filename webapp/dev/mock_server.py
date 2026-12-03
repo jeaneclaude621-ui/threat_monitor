@@ -354,6 +354,19 @@ class Handler(SimpleHTTPRequestHandler):
             alarm = {"missing_report": MISSING_DATE if ALARM else None,
                      "checked_at": ago(minutes=12) if ALARM else None}
             return self._json(200, {"email": EMAIL, "role": me["role"], "is_owner": EMAIL == OWNER, "alarm": alarm})
+        if path == "/api/brief/archive":   # Version 3.63
+            from urllib.parse import parse_qs, urlsplit
+            q = (parse_qs(urlsplit(self.path).query).get("q", [""])[0]).lower()
+            rows = [dict(id=b["id"], created_at=b["created_at"], period_from=b["period_from"], period_to=b["period_to"], title=b["title"],
+                         pages=b["pages"], format=b.get("format", "pdf"), downloads=1, focus=["Östersjön"], question=None, audience="egen")
+                    for b in BRIEFS.values() if b["status"] == "done" and b.get("shared", True)]
+            rows += [dict(id="00000000-0000-4000-8000-000000000001", created_at="2026-11-30T08:00:00Z", period_from="2026-11-23", period_to="2026-11-29",
+                          title="Sabotage mot undervattenskablar: läget i Östersjön", pages=3, format="pdf", downloads=12, focus=["Östersjön", "Sabotage och infrastruktur"],
+                          question="Hur påverkar läget i Östersjön Sveriges säkerhet?", audience="ledning"),
+                     dict(id="00000000-0000-4000-8000-000000000002", created_at="2026-11-25T08:00:00Z", period_from="2026-11-01", period_to="2026-11-24",
+                          title="Drönarattacker mot Ukraina i november", pages=8, format="pptx", downloads=5, focus=["Ukraina"], question=None, audience="grupp")]
+            rows = [r for r in rows if not q or q in (r["title"] or "").lower() or q in " ".join(r["focus"]).lower() or q in (r["question"] or "").lower()]
+            return self._json(200, rows)
         if path == "/api/brief/source":
             return self._json(200, brief_source())
         if path == "/api/brief":
@@ -414,6 +427,17 @@ class Handler(SimpleHTTPRequestHandler):
             last = max(REPORT_DATA) if REPORT_DATA else None
             return self._json(200, {
                 "last_report_date": last, "last_report_uploaded_at": f"{last}T03:05:00Z" if last else None,
+                # Version 3.63: how often it works, a sample.
+                "reliability": {"days": 30, "models": [], "runs": [
+                    {"job": "daily", "label": "Morgonrapport", "runs": 31, "ok": 26, "partial": 3, "failed": 2, "hung": 0, "last": f"{last}T02:00:00Z"},
+                    {"job": "hourly", "label": "Trådbevakning", "runs": 60, "ok": 58, "partial": 1, "failed": 1, "hung": 0, "last": f"{last}T15:00:00Z"},
+                    {"job": "trends", "label": "Narrativ", "runs": 90, "ok": 70, "partial": 8, "failed": 12, "hung": 0, "last": f"{last}T15:30:00Z"},
+                    {"job": "telegram", "label": None, "runs": 30, "ok": 30, "partial": 0, "failed": 0, "hung": 0, "last": f"{last}T09:00:00Z"}],
+                    "sources": [
+                    {"source": "Kyiv Independent", "kind": "rss", "reads": 92, "failed": 40, "items": 900, "last_at": f"{last}T15:00:00Z", "last_error": "HTTPError: HTTP Error 403: Forbidden", "failing_now": 1},
+                    {"source": "Narrativ: Google News", "kind": "trends", "reads": 90, "failed": 6, "items": 2000, "last_at": f"{last}T15:30:00Z", "last_error": "TimeoutError: timed out", "failing_now": 0},
+                    {"source": "SVT", "kind": "rss", "reads": 92, "failed": 0, "items": 1500, "last_at": f"{last}T15:00:00Z", "last_error": None, "failing_now": 0}],
+                    "briefs": {"made": 14, "done": 12, "failed": 2, "mail_wanted": 8, "mailed": 7, "mail_failed": 1, "pptx": 3, "guests": 4, "shared": 10, "downloads": 37}},
                 "last_update_at": max((u["ts"] for u in UPDATES), default=None), "last_machine_pull_at": MACHINE_PULL,
                 "counts": {"reports": len(REPORT_DATA), "events": sum(len(r.get("events", [])) for r in REPORT_DATA.values()),
                            "assessments": len(ASSESSMENTS), "users": len([u for u in USERS.values() if u["active"]])},

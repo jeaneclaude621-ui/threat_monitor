@@ -186,8 +186,10 @@ def fetch_all(feeds: list):
             return feed, [], f"{type(e).__name__}: {str(e)[:120]}"
 
     articles, failures, seen = [], {}, set()
+    reads = []
     with ThreadPoolExecutor(max_workers=8) as ex:
         for feed, items, error in ex.map(one, feeds):
+            reads.append({"source": feed["name"], "kind": "rss", "ok": not error, "items": len(items), "error": error})
             if error:
                 failures[feed["name"]] = error
             for item in items:
@@ -195,6 +197,11 @@ def fetch_all(feeds: list):
                 if key and key not in seen:
                     seen.add(key)
                     articles.append(item)
+    try:   # Version 3.63: each read into the app's reliability figures
+        from app_sync import push_reads
+        push_reads(reads)
+    except Exception:
+        pass
     return articles, failures
 
 

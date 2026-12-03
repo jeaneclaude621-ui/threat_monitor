@@ -17,6 +17,10 @@ export const AREAS = [
 ];
 
 export const FEATURES = [
+  { id: 'rapportarkiv', area: 'arkiv', title: 'Rapportarkiv för egna rapporter', href: '#/rapportarkiv', added: '2026-12-03',
+    desc: 'Alla rapporter och presentationer som skapas och delas hamnar i ett gemensamt arkiv under Mer: sök på rubrik, fokus, fråga eller datum, välj rapporter eller presentationer och sortera på senast skapade, senaste perioden eller mest lästa. Utan namn och adresser; den som skapar väljer om den ska delas.', keywords: 'rapportarkiv arkiv egna rapporter presentationer sök dela' },
+  { id: 'tillforlitlighet', area: 'admin', title: 'Hur ofta det fungerar', href: '#/admin', added: '2026-12-03', admin: true,
+    desc: 'Statussidan visar de senaste 30 dagarna: varje jobbs körningar (utan fel, delvis, misslyckade), varje källas läsningar med de sämsta först och senaste felet, och de egna rapporterna: klara, misslyckade, mailade och hämtningar.', keywords: 'status körningar läsningar källor fel tillförlitlighet statistik' },
   { id: 'egen-rapport', area: 'app', title: 'Skapa egen underrättelserapport eller presentation', href: '#/veckorapport', added: '2026-12-03',
     desc: 'Först i Mer och sist i Dagens brief: skapa en egen rapport. Välj Rapport (PDF, högst tre sidor) eller Presentation (6–9 bilder i PowerPoint med slutsats, hotindex, bedömningar, karta, händelser, anfall, ryska narrativ, framåtblick och numrerade källor). Ladda ner eller få den mailad.', keywords: 'egen rapport presentation powerpoint pptx bilder underrättelserapport skapa veckoorientering' },
   { id: 'veckoorientering-gast', area: 'app', title: 'Veckoorienteringen: ladda ner eller maila, även utan konto', href: '#/veckorapport', added: '2026-12-03',

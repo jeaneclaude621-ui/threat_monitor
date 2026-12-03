@@ -324,7 +324,20 @@ def main() -> int:
             return 1
     now = datetime.now()
     if args.job in QUIET_JOBS:
-        code, _ = run_and_watch(JOBS[args.job])
+        # Version 3.63: the quiet jobs report their runs too (the app counts
+        # how often each job works); they still skip the due check and the
+        # start commit.
+        qrun = {"id": uuid.uuid4().hex, "job": args.job, "host": HOST,
+                "started_at": now.astimezone().isoformat(timespec="seconds"), "status": "running"}
+        gh = [os.environ.get(k) for k in ("GITHUB_SERVER_URL", "GITHUB_REPOSITORY", "GITHUB_RUN_ID")]
+        if all(gh):
+            qrun["log_url"] = "{}/{}/actions/runs/{}".format(*gh)
+        if not args.test:
+            report_run(qrun)
+        code, qwarn = run_and_watch(JOBS[args.job])
+        if not args.test:
+            report_finished(dict(qrun, status=run_status(code, qwarn), exit_code=code, warnings=qwarn,
+                                 finished_at=datetime.now().astimezone().isoformat(timespec="seconds")))
         if not args.test:
             with state_lock():
                 commit_and_push(f"{args.job} {now:%Y-%m-%d %H:%M}")

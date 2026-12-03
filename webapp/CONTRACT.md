@@ -1465,3 +1465,21 @@ A signed-in person (not a guest) builds a brief of at most three A4 pages for a 
   (`application/vnd.openxmlformats-officedocument.presentationml.presentation`; checked as a
   zip); `GET /api/brief/<id>/pdf` serves it as an attachment `.pptx`. The mail attaches it.
 - `brief.py --sample out.pptx` / `--check FROM:TO out.pptx` make a presentation.
+
+## Version 3.63: how often it works, and the report archive
+
+- Every job run by `schedule/run_job.py` reports its runs, also the quiet ones (`PUT
+  /api/ingest/runs/<id>` now takes any job name). The status lights still cover the four
+  scheduled jobs.
+- `PUT /api/ingest/reads` (machine): `{reads: [{source, kind, ok, items, error}]}`, at most
+  400; summed per day and source in `source_reads` (migration 0023), kept 120 days. Sent by
+  `feed_prefilter.fetch_all` (each RSS feed, kind `rss`) and `trends.run` (each narrative
+  source, kind `trends`).
+- `GET /api/admin/status` adds `reliability`: per job the runs of the last 30 days (ok,
+  partial, failed, hung), per source reads and failures (worst first, last error, failing
+  now), and the briefs (made, done, failed, mailed, mail failures, presentations, guests,
+  downloads, shared).
+- Briefs: `share` in the POST body (default true) sets `briefs.shared`; `downloads` counts
+  file fetches. `GET /api/brief/archive?q=&sort=new|period|popular&format=pdf|pptx`, for
+  everyone (guests too): finished shared briefs, never the maker or the address. A shared
+  brief's file can be fetched by anyone with its id. Page `#/rapportarkiv`, a row in Mer.

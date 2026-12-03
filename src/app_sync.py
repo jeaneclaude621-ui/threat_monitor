@@ -88,6 +88,19 @@ def pull_assessments() -> int:
         return 0
 
 
+def push_reads(reads: list) -> bool:
+    """Version 3.63: how each read of a source went ({source, kind, ok,
+    items, error}), for the app's reliability figures. One try; never stops a run."""
+    if not reads or not _config():
+        return False
+    try:
+        _request("PUT", "/api/ingest/reads", {"reads": reads[:400]}, retries=False)
+        return True
+    except Exception as e:
+        print(f"  ! Read status upload failed: {type(e).__name__}")
+        return False
+
+
 def push_run(run: dict) -> bool:
     """Reports a scheduled run's start or end (schedule/run_job.py) for the
     app's status page. One try, no retries: a run must not wait on this."""

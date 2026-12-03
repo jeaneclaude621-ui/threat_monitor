@@ -1406,3 +1406,11 @@ span.feat-glow { min-height: 22px; padding: 0 9px; font-size: 12px; }
 .seg-format button { display: flex; flex-direction: column; gap: 2px; padding: 8px 6px; }
 .seg-format small { font-size: 11.5px; font-weight: 500; opacity: .8; }
 .more-row .more-note.feat-glow { color: #fff; font-weight: 700; }   /* the "N nya" badge in Mer was amber on amber */
+
+/* Version 3.63: reliability on the status page */
+.rel-pct { flex: none; font-weight: 700; font-size: 15px; min-width: 52px; text-align: right; }
+.rel-pct.ok { color: #2E7D5B; } .rel-pct.warn { color: var(--amber); } .rel-pct.danger { color: #B3261E; }
+.rel-bar { flex: none; width: 56px; height: 6px; border-radius: 3px; background: var(--line-2); overflow: hidden; }
+.rel-bar span { display: block; height: 100%; background: #2E7D5B; }
+.rel-bar.warn span { background: var(--amber); } .rel-bar.danger span { background: #B3261E; }
+.rel-now { color: #B3261E; font-weight: 600; font-size: 12px; }

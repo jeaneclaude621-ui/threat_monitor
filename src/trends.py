@@ -426,6 +426,12 @@ def run(dry_run: bool = False, force_summary: bool = False):
             data["sources"][name] = {"at": _iso(now), "found": len(items), "error": err}
             print(f"  {name}: {len(items)} on the subject" + (f"  ! {name} failed ({err})" if err else ""))
 
+    try:   # Version 3.63: each source's read into the app's reliability figures
+        from app_sync import push_reads
+        push_reads([{"source": f"Narrativ: {n}", "kind": "trends", "ok": not s.get("error"), "items": s.get("found") or 0,
+                     "error": s.get("error")} for n, s in data["sources"].items() if s.get("at") == _iso(now)])
+    except Exception:
+        pass
     tag_threads(found, load_state()["watchlist"])
     for side in ("open", "ru"):
         group = sorted((i for i in found if i["side"] == side), key=rank, reverse=True)[:MAX_ITEMS[side]]

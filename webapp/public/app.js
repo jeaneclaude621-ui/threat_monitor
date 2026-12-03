@@ -6,7 +6,7 @@ import {
   currentByArticle, myRows, chainOf, assess, undo, AuthError, OfflineError, DeniedError, HttpError,
   loadUpdates, loadReads, loadNotices, markRead, isRead, refreshAll, adminGet, adminSend,
   reportDevice, pushKey, pushSubscribe, pushUnsubscribe, pushPrefs, loadTrends, loadAuthorities, loadCourses, loadForces, loadStrikes, loadChannels, loadIncidents,
-  briefSource, listBriefs, getBrief, createBrief,
+  briefSource, listBriefs, briefArchive, getBrief, createBrief,
 } from './api.js';
 import { gesture, verdictFor, stepFor, vibrate, isDragging } from './swipe.js';
 import { FEATURES, AREAS, NEW_DAYS } from './features.js';
@@ -110,7 +110,7 @@ history.replaceState = (...args) => {
 
 const ROUTE_LABEL = { '': 'Idag', rapport: 'Rapporten', handelse: 'Händelsen', arkiv: 'Arkiv', amnen: 'Ämnen', karta: 'Karta',
   narrativ: 'Narrativ', trender: 'Narrativ', myndigheter: 'Myndigheter', handlingsalternativ: 'Handlingsalternativ',
-  styrkor: 'Styrkor', veckorapport: 'Egen rapport', valkommen: 'Inbjudan', bedom: 'Bedöm', mina: 'Mina bedömningar', kalla: 'Källan', admin: 'Administration', om: 'Om', rattelser: 'Rättelser' };
+  styrkor: 'Styrkor', veckorapport: 'Egen rapport', rapportarkiv: 'Rapportarkiv', valkommen: 'Inbjudan', bedom: 'Bedöm', mina: 'Mina bedömningar', kalla: 'Källan', admin: 'Administration', om: 'Om', rattelser: 'Rättelser' };
 function labelOf(hash) {
   const first = hash.replace(/^#\/?/, '').split(/[/?]/)[0];
   if (first === 'styrkor' && /[?&](sys|unit)=/.test(hash)) return 'Förbandet';
@@ -285,7 +285,7 @@ function updateHash(mutate) {
 }
 
 // The pages behind "Mer" light that button instead of a tab.
-const MORE_ROUTES = new Set(['arkiv', 'rapport', 'amnen', 'myndigheter', 'handlingsalternativ', 'veckorapport', 'om', 'rattelser']);
+const MORE_ROUTES = new Set(['arkiv', 'rapport', 'amnen', 'myndigheter', 'handlingsalternativ', 'veckorapport', 'rapportarkiv', 'om', 'rattelser']);
 function setTab(tab) {
   const shown = MORE_ROUTES.has(currentRoute) ? 'mer' : tab;
   for (const a of document.querySelectorAll('.tabbar [data-tab]')) {
@@ -321,6 +321,7 @@ function openMore() {
       h('button', { class: 'btn primary invite-more', type: 'button', onclick: act(openInviteFriend) }, inviteIcon(), 'Bjud in en vän – gratis, inget konto'),
       h('ul', { class: 'more-list' },
         row('Arkiv', unreadArchive ? `${unreadArchive} olästa` : 'Tidigare dagar', go('#/arkiv')),
+        row('Rapportarkiv', 'Egna rapporter och presentationer', go('#/rapportarkiv')),
         row('Ämnen', 'Sök och följ', go('#/amnen')),
         row('Myndigheter', 'Svenska lägesbilder', go('#/myndigheter')),
         row('Handlingsalternativ', null, go('#/handlingsalternativ')),
@@ -353,6 +354,7 @@ async function route({ keepScroll = false } = {}) {
     case 'myndigheter': view = () => viewAuthorities(q); break;
     case 'handlingsalternativ': view = () => viewCourses(); break;
     case 'veckorapport': view = () => viewBrief(); break;
+    case 'rapportarkiv': view = () => viewBriefArchive(q); break;
     case 'styrkor': tab = 'styrkor'; view = () => (q.get('s') === 'anfall' ? viewStrikes()
       : q.get('sys') ? viewForceSystem(q.get('sys')) : q.get('unit') ? viewForceUnit(q.get('unit')) : viewForces()); break;
     case 'bedom': tab = 'bedom'; view = () => viewAssess(q); break;
@@ -2753,7 +2755,10 @@ function briefReview(b, draw) {
           `Källor: omkring ${refs.size} originalartiklar med länk, numrerade [1], [2] …`,
           'Metod och märkning: öppna källor, AI-sammanställd'])),
       tight && b.format !== 'pptx' ? h('p', { class: 'notice' }, `Du har valt ${p2items} poster till sida 2. Får inte allt plats kortas texterna först och sedan antalet poster, fokus behålls längst. Resten nämns som "fler i appen".`) : null,
-      briefDelivery(b, draw)),
+      briefDelivery(b, draw),
+      h('label', { class: 'brief-check' },
+        h('input', { type: 'checkbox', checked: b.share !== false, onchange: (e) => { b.share = e.target.checked; } }),
+        h('span', null, 'Lägg den i det gemensamma rapportarkivet, så att andra kan läsa den. Utan ditt namn och din adress.'))),
     none ? h('p', { class: 'notice err' }, 'Inget är valt. Gå tillbaka och välj minst ett avsnitt.') : null,
     b.error ? h('p', { class: 'notice err' }, b.error) : null,
     h('div', { class: 'brief-nav' },
@@ -2770,7 +2775,7 @@ function briefReview(b, draw) {
           btn.disabled = true;
           btn.textContent = 'Skickar…';
           try {
-            const r = await createBrief({ ...briefSpec(b), mail_to: wantsMail ? b.mailTo : undefined });
+            const r = await createBrief({ ...briefSpec(b), mail_to: wantsMail ? b.mailTo : undefined, share: b.share !== false });
             saveBriefTemplate(b);
             b.created = { id: r.id, status: r.status || 'queued' };
             b.step = 4; b.error = '';
@@ -2802,6 +2807,52 @@ function briefDelivery(b, draw) {
       'Vill du slippa skriva den? ', h('a', { href: '/login' }, 'Registrera dig'),
       ': logga in med adressen och be om ett konto. Då sparas bara din e-postadress, inget annat.') : null,
     wantsMail && own ? h('p', { class: 'hint' }, 'Ditt kontos adress är ifylld. Du kan skriva en annan.') : null);
+}
+
+// ---------------------------------------------------------------- the report archive (Version 3.63)
+const ARCHIVE_SORT = [['new', 'Senast skapade'], ['period', 'Senaste perioden'], ['popular', 'Mest lästa']];
+const ARCHIVE_FORMAT = [['', 'Alla'], ['pdf', 'Rapporter'], ['pptx', 'Presentationer']];
+async function viewBriefArchive(q) {
+  const st = { q: (q && q.get && q.get('q')) || '', sort: 'new', format: '' };
+  const list = h('div', { class: 'card list' });
+  const count = h('p', { class: 'hint', role: 'status' });
+  let seq = 0;
+  const load = async () => {
+    const mine = ++seq;
+    let rows = [];
+    try { rows = await briefArchive(st); } catch { count.textContent = 'Arkivet kunde inte hämtas. Försök igen om en stund.'; return; }
+    if (mine !== seq) return;
+    count.textContent = rows.length ? `${rows.length} ${rows.length === 1 ? 'rapport' : 'rapporter'}${st.q ? ` som matchar "${st.q}"` : ''}` : '';
+    list.replaceChildren(...(rows.length ? rows.map(archiveRow) : [h('div', { class: 'row' }, h('span', { class: 'row-main' },
+      h('span', { class: 'row-title' }, st.q ? 'Inget matchar sökningen.' : 'Arkivet är tomt än.'),
+      h('span', { class: 'row-sub' }, 'Rapporter som skapas och delas hamnar här.')))]));
+  };
+  let timer = null;
+  const input = h('input', { type: 'search', class: 'feat-search', placeholder: 'Sök på rubrik, fokus, fråga eller datum …', 'aria-label': 'Sök i rapportarkivet',
+    value: st.q, oninput: (e) => { st.q = e.target.value; clearTimeout(timer); timer = setTimeout(load, 250); } });
+  const seg = (opts, key) => h('div', { class: 'seg', role: 'group' }, opts.map(([id, label]) => h('button', {
+    type: 'button', 'aria-pressed': String(st[key] === id),
+    onclick: (e) => { st[key] = id; for (const btn of e.currentTarget.parentNode.children) btn.setAttribute('aria-pressed', String(btn === e.currentTarget)); load(); },
+  }, label)));
+  load();
+  return frag(backLink('#/', 'Idag'),
+    h('header', { class: 'page-head' }, h('div', null, h('div', { class: 'kicker amber' }, 'Egna rapporter och presentationer'), h('h1', { class: 'title-l' }, 'Rapportarkiv'))),
+    h('p', { class: 'hint' }, 'Alla rapporter och presentationer som skapats i appen och delats. Utan namn och adresser.'),
+    h('a', { class: 'btn primary', href: '#/veckorapport' }, 'Skapa egen rapport'),
+    input, seg(ARCHIVE_FORMAT, 'format'), seg(ARCHIVE_SORT, 'sort'), count, list);
+}
+
+function archiveRow(r) {
+  const deck = r.format === 'pptx';
+  const sub = [`${dateShort(r.period_from)} – ${dateShort(r.period_to)}`, deck ? `presentation${r.pages ? `, ${r.pages} bilder` : ''}` : `rapport${r.pages ? `, ${r.pages} sidor` : ''}`,
+    (r.focus || []).length ? `fokus ${r.focus.join(', ')}` : null, `skapad ${dateShort(r.created_at.slice(0, 10))}`, r.downloads ? `${r.downloads} ${r.downloads === 1 ? 'läsning' : 'läsningar'}` : null].filter(Boolean).join(' · ');
+  return h('a', deck ? { class: 'row', href: briefPdfUrl(r.id), download: `Hotmonitor-presentation-${r.period_from}-${r.period_to}.pptx` }
+    : { class: 'row', href: briefPdfUrl(r.id), target: '_blank', rel: 'noopener' },
+    h('span', { class: 'row-main' },
+      h('span', { class: 'row-title' }, r.title || 'Underrättelserapport'),
+      r.question ? h('span', { class: 'body-sm muted' }, `Fråga: ${r.question}`) : null,
+      h('span', { class: 'row-sub' }, sub)),
+    h('span', { class: 'nbadge' }, deck ? 'PPTX' : 'PDF'));
 }
 
 function briefPdfUrl(id) { return `/api/brief/${encodeURIComponent(id)}/pdf`; }
@@ -2838,6 +2889,7 @@ function briefResult(b, draw) {
       h('div', { class: 'btn-row' },
         h('button', { class: 'btn', type: 'button', onclick: () => { b.step = 3; draw(); } }, 'Ändra valen'),
         h('button', { class: 'btn', type: 'button', onclick: () => { briefState = newBrief(); briefState.from = b.from; briefState.to = b.to; draw(); } }, 'Ny orientering')),
+      done && b.share !== false ? h('p', { class: 'hint' }, 'Den ligger nu i ', h('a', { href: '#/rapportarkiv' }, 'rapportarkivet'), ' för alla att läsa.') : null,
     ].filter(Boolean));
   };
   paint();
@@ -5824,6 +5876,54 @@ const runMinutes = (r) => (r.finished_at
 const runLight = (r) => (r.status === 'failed' ? 'red' : r.status === 'partial' || (r.status === 'ok' && r.warnings.length) ? 'yellow' : 'green');
 const logLink = (r) => (r.log_url ? frag(' · ', h('a', { href: r.log_url, target: '_blank', rel: 'noopener' }, 'Logg')) : null);
 
+// Version 3.63: how often it works, the last 30 days: each job's runs, each
+// source's reads, and the own reports.
+const JOB_SV = { daily: 'Morgonrapport', hourly: 'Trådbevakning', trends: 'Narrativ', authorities: 'Myndigheter', telegram: 'Telegramlogg',
+  forces: 'Styrkor (extra)', strikes: 'Anfall', incidents: 'Incidenter', invites: 'Inbjudningar', acled: 'ACLED', models_check: 'Modellkoll' };
+function relPct(ok, all) { return all ? Math.round((100 * ok) / all) : null; }
+function rateCls(p) { return p == null ? '' : p >= 95 ? 'ok' : p >= 80 ? 'warn' : 'danger'; }
+function reliabilitySection(rel) {
+  if (!rel) return null;
+  const bars = (p) => h('span', { class: `rel-bar ${rateCls(p)}`, 'aria-hidden': 'true' }, h('span', { style: `width:${p ?? 0}%` }));
+  const runs = rel.runs || [];
+  const srcs = rel.sources || [];
+  const br = rel.briefs;
+  const totalReads = srcs.reduce((n, x) => n + x.reads, 0);
+  const failedReads = srcs.reduce((n, x) => n + x.failed, 0);
+  const bad = srcs.filter((x) => x.failed > 0).slice(0, 12);
+  return frag(
+    h('h2', { class: 'kicker' }, `Hur ofta det fungerar · ${rel.days} dagar`),
+    h('div', { class: 'card list' },
+      runs.length ? runs.map((r) => {
+        const p = relPct(r.ok + r.partial, r.runs);
+        return h('div', { class: 'row srow' },
+          h('div', { class: 'row-main' },
+            h('span', { class: 'row-title' }, r.label || JOB_SV[r.job] || r.job, h('span', { class: 'muted' }, ` · ${r.runs} körningar`)),
+            h('span', { class: 'row-sub' }, [`${r.ok} utan fel`, r.partial ? `${r.partial} delvis` : null, r.failed ? `${r.failed} misslyckade` : null,
+              r.hung ? `${r.hung} hängde` : null, `senast ${tsFmt(r.last)}`].filter(Boolean).join(' · '))),
+          h('span', { class: `rel-pct ${rateCls(p)}` }, p == null ? '–' : `${p} %`), bars(p));
+      }) : h('div', { class: 'row' }, h('span', { class: 'row-main' }, h('span', { class: 'row-sub' }, 'Inga körningar rapporterade än.')))),
+    h('div', { class: 'card list' },
+      h('div', { class: 'row srow' },
+        h('div', { class: 'row-main' },
+          h('span', { class: 'row-title' }, 'Läsningar av källor', h('span', { class: 'muted' }, ` · ${totalReads} läsningar av ${srcs.length} källor`)),
+          h('span', { class: 'row-sub' }, totalReads ? `${failedReads} misslyckades. ${bad.length ? 'Sämst först:' : 'Alla källor svarade.'}` : 'Inga läsningar rapporterade än; de räknas från och med nu.')),
+        h('span', { class: `rel-pct ${rateCls(relPct(totalReads - failedReads, totalReads))}` }, totalReads ? `${relPct(totalReads - failedReads, totalReads)} %` : '–')),
+      bad.map((x) => h('div', { class: 'row srow' },
+        h('div', { class: 'row-main' },
+          h('span', { class: 'row-title' }, x.source, x.failing_now ? h('span', { class: 'rel-now' }, ' fallerar nu') : null),
+          h('span', { class: 'row-sub' }, `${x.failed} av ${x.reads} misslyckades${x.last_error ? ` · ${x.last_error}` : ''}`)),
+        h('span', { class: `rel-pct ${rateCls(relPct(x.reads - x.failed, x.reads))}` }, `${relPct(x.reads - x.failed, x.reads)} %`)))),
+    br ? h('div', { class: 'card list' },
+      h('div', { class: 'row srow' },
+        h('div', { class: 'row-main' },
+          h('span', { class: 'row-title' }, 'Egna rapporter', h('span', { class: 'muted' }, ` · ${br.made} beställda`)),
+          h('span', { class: 'row-sub' }, [`${br.done} klara`, br.failed ? `${br.failed} misslyckade` : null, br.pptx ? `${br.pptx} presentationer` : null,
+            br.guests ? `${br.guests} av gäster` : null, `${br.mailed} av ${br.mail_wanted} mailade`, br.mail_failed ? `${br.mail_failed} mail gick inte fram` : null,
+            `${br.downloads} hämtningar`, `${br.shared} i arkivet`].filter(Boolean).join(' · '))),
+        h('span', { class: `rel-pct ${rateCls(relPct(br.done, br.done + br.failed))}` }, br.made ? `${relPct(br.done, br.done + br.failed) ?? 0} %` : '–'))) : null);
+}
+
 function runsSection(runs) {
   if (!runs) return null;
   const lights = [...runs.jobs.map((j) => j.light), runs.mac.light];
@@ -5862,6 +5962,10 @@ function runsSection(runs) {
 // What has changed, newest first. Added to by hand with each change worth
 // telling the admins about.
 const RELEASE_NOTES = [
+  ['2026-12-03', 'Rapportarkiv och hur ofta det fungerar', [
+    'Nytt rapportarkiv under Mer: alla egna rapporter och presentationer som delats, sökbara och sorterade. Du väljer själv om din rapport ska delas; namn och adress visas aldrig.',
+    'Varje körning och varje läsning av en källa sparas nu, så statussidan visar hur ofta varje jobb och varje källa fungerar de senaste 30 dagarna, och hur det går med de egna rapporterna.',
+  ]],
   ['2026-12-03', 'Egen underrättelserapport eller presentation', [
     'Skapa egen underrättelserapport ligger först i Mer och sist i Dagens brief.',
     'Välj Rapport (PDF, högst tre sidor) eller Presentation: 6–9 bilder i PowerPoint med slutsats, hotindex, huvudbedömningar, karta, händelser i fokus, anfall mot Ukraina, ryska narrativ, framåtblick och numrerade källor med länk.',
@@ -5987,6 +6091,7 @@ async function adminStatus() {
       h('p', { class: 'small' }, s.alarm.checked_at ? `Senast kontrollerad ${tsFmt(s.alarm.checked_at)}. ` : '',
         'Se Morgonrapport under Körningar nedan, och dess logg i GitHub Actions.')) : null,
     runsSection(s.runs),
+    reliabilitySection(s.reliability),
     h('h2', { class: 'kicker' }, 'Appen'),
     h('section', { class: 'stat-grid' }, tiles),
     h('section', { class: 'section' },
