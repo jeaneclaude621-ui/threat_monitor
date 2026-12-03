@@ -87,12 +87,13 @@ JOBS = {
     "acled_backfill": ["src/acled.py", "backfill"],  # ACLED from 2022 into the incident log, once
     "acled_check": ["src/acled.py", "check"],  # sign-in and tier only
     "feeds_check": ["src/feed_prefilter.py", "--check-feeds"],  # every feed once, configured and candidates; saves nothing
+    "entities_backfill": ["src/entities.py", "backfill"],  # actors in all incidents and events not yet read (Version 3.66)
     "night": ["src/forces_osint.py", "nightly"],  # 01:30: the bases' open sources and Oryx (Version 3.65; no model calls)
     "forces_osint_full": ["src/forces_osint.py", "full"],  # every base, all open sources, once
     "forces_osint_check": ["src/forces_osint.py", "check"],  # one base, every source, saving nothing
     "incidents_backfill": ["src/incidents.py", "backfill"],  # the incident log from all saved reports  # reports the app has but the state lacks  # read the app as a guest: do guests reach it, are they counted  # the reserve models outside Gemini, one tiny call each
 }
-QUIET_JOBS = {"invites", "forces", "forces_survey", "strikes", "forces_images", "repush", "firms_check", "forces_places", "precision_sample", "og_image", "telegram", "telegram_stats", "telegram_check", "models_check", "guest_check", "restore_reports", "incidents", "incidents_backfill", "acled", "acled_backfill", "acled_check", "feeds_check", "forces_osint_full", "forces_osint_check"}   # forces: a manual extra run; the nightly one runs inside daily
+QUIET_JOBS = {"invites", "forces", "forces_survey", "strikes", "forces_images", "repush", "firms_check", "forces_places", "precision_sample", "og_image", "telegram", "telegram_stats", "telegram_check", "models_check", "guest_check", "restore_reports", "incidents", "incidents_backfill", "acled", "acled_backfill", "acled_check", "feeds_check", "forces_osint_full", "forces_osint_check", "entities_backfill"}   # forces: a manual extra run; the nightly one runs inside daily
 HOST = "cloud"
 
 # Jobs whose output belongs in the code repo, not the state repo: the weekly

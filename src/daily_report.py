@@ -1238,6 +1238,9 @@ def run_daily_report():
     # Version 3.48: the incident log from the same articles (one light call).
     import incidents
     incidents.run_safe(report_data, pool)
+    # Version 3.66: the actors the new incidents and events name (light model, at most 4 calls).
+    import entities
+    entities.run_safe()
     import acled          # Version 3.49: ACLED, when the account gives event rows
     acled.run_safe()
     # Russia's courses of action, from the finished report (one call; a

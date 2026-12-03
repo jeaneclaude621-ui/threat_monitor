@@ -17,6 +17,8 @@ export const AREAS = [
 ];
 
 export const FEATURES = [
+  { id: 'aktorer', area: 'admin', title: 'Aktörer i incidenter: sök fram och exportera', href: '#/aktorer', added: '2026-12-03', admin: true,
+    desc: 'Personer, företag, organisationer och fartyg som öppna källor nämner i samband med misstänkt verksamhet i incidenterna och händelserna, alla nationaliteter. Välj period, typ och minsta antal incidenter; flest nämnanden först, med roll (misstänkt, gripen, åtalad, dömd, sanktionerad, kopplad), nationalitet och källor. Kryssa i vilka som ska med och exportera dem som JSON eller CSV för vidare sökning i ett annat system. Varje export loggas. Finns bara här i funktionslistan.', keywords: 'aktörer personer företag fartyg misstänkta export json csv incidenter sök entiteter' },
   { id: 'fler-kallor', area: 'styrkor', title: 'Fler källor om varje bas och Oryx-förluster', href: '#/styrkor', added: '2026-12-03',
     desc: 'Varje bas på Styrkor har nu rutan Fler källor: vem som driver den och vilka förband som finns där enligt Wikidata, nyheter om satellitbilder av basen, Militarnyis rapporter om anfall (ukrainsk, märkt partsinlaga), analyser från OSW, RUSI, IISS, CSIS, FOI och ISW, och FAS om kärnvapen. Allt med källa och datum. Överst på Styrkor visar Oryx Rysslands fotobekräftade materielförluster per kategori. Läses varje natt kl. 01.30; alla baser har lästs en gång.', keywords: 'styrkor baser källor wikidata satellit militarnyi osw rusi iiss csis foi fas kärnvapen oryx förluster' },
   { id: 'driftsakerhet', area: 'admin', title: 'Säkrare morgonrapport och larm vid reducerad rapport', href: '#/admin', added: '2026-12-03', admin: true,

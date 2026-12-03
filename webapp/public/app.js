@@ -110,7 +110,7 @@ history.replaceState = (...args) => {
 
 const ROUTE_LABEL = { '': 'Idag', rapport: 'Rapporten', handelse: 'Händelsen', arkiv: 'Arkiv', amnen: 'Ämnen', karta: 'Karta',
   narrativ: 'Narrativ', trender: 'Narrativ', myndigheter: 'Myndigheter', handlingsalternativ: 'Handlingsalternativ',
-  styrkor: 'Styrkor', veckorapport: 'Egen rapport', rapportarkiv: 'Rapportarkiv', valkommen: 'Inbjudan', bedom: 'Bedöm', mina: 'Mina bedömningar', kalla: 'Källan', admin: 'Administration', om: 'Om', rattelser: 'Rättelser' };
+  styrkor: 'Styrkor', veckorapport: 'Egen rapport', rapportarkiv: 'Rapportarkiv', aktorer: 'Aktörer i incidenter', valkommen: 'Inbjudan', bedom: 'Bedöm', mina: 'Mina bedömningar', kalla: 'Källan', admin: 'Administration', om: 'Om', rattelser: 'Rättelser' };
 function labelOf(hash) {
   const first = hash.replace(/^#\/?/, '').split(/[/?]/)[0];
   if (first === 'styrkor' && /[?&](sys|unit)=/.test(hash)) return 'Förbandet';
@@ -285,7 +285,7 @@ function updateHash(mutate) {
 }
 
 // The pages behind "Mer" light that button instead of a tab.
-const MORE_ROUTES = new Set(['arkiv', 'rapport', 'amnen', 'myndigheter', 'handlingsalternativ', 'veckorapport', 'rapportarkiv', 'om', 'rattelser']);
+const MORE_ROUTES = new Set(['arkiv', 'rapport', 'amnen', 'myndigheter', 'handlingsalternativ', 'veckorapport', 'rapportarkiv', 'aktorer', 'om', 'rattelser']);
 function setTab(tab) {
   const shown = MORE_ROUTES.has(currentRoute) ? 'mer' : tab;
   for (const a of document.querySelectorAll('.tabbar [data-tab]')) {
@@ -355,6 +355,7 @@ async function route({ keepScroll = false } = {}) {
     case 'handlingsalternativ': view = () => viewCourses(); break;
     case 'veckorapport': view = () => viewBrief(); break;
     case 'rapportarkiv': view = () => viewBriefArchive(q); break;
+    case 'aktorer': view = () => viewActors(); break;
     case 'styrkor': tab = 'styrkor'; view = () => (q.get('s') === 'anfall' ? viewStrikes()
       : q.get('sys') ? viewForceSystem(q.get('sys')) : q.get('unit') ? viewForceUnit(q.get('unit')) : viewForces()); break;
     case 'bedom': tab = 'bedom'; view = () => viewAssess(q); break;
@@ -3245,6 +3246,134 @@ async function loadForcesView() {
   return { land: land.countries, bases: data.bases, byId: new Map(data.bases.map((b) => [b.id, b])), data, cat };
 }
 
+// ---------------------------------------------------------------- actors in the incidents (Version 3.66)
+// Admins only, reached from the function list: the people, companies,
+// organisations and vessels open reporting names as involved in suspected
+// hostile activity (src/entities.py), ranked by how many incidents and
+// events in a period name them; the chosen ones exported as a file for
+// look-up in another system.
+const ACTOR_TYPE = { person: 'Person', foretag: 'Företag', organisation: 'Organisation', fartyg: 'Fartyg' };
+const ACTOR_ROLE_ORDER = ['dömd', 'åtalad', 'gripen', 'sanktionerad', 'misstänkt', 'kopplad'];
+const actorUi = { from: null, to: null, type: '', min: 1, q: '', off: new Set() };
+
+function actorGroups(mentions, from, to) {
+  const by = new Map();
+  for (const m of mentions) {
+    if (m.date < from || m.date > to) continue;
+    let g = by.get(m.key);
+    if (!g) { g = { key: m.key, names: new Map(), types: new Map(), nats: new Set(), roles: new Set(), items: new Map() }; by.set(m.key, g); }
+    g.names.set(m.name, (g.names.get(m.name) || 0) + 1);
+    g.types.set(m.type, (g.types.get(m.type) || 0) + 1);
+    if (m.nationality) g.nats.add(m.nationality);
+    g.roles.add(m.role);
+    if (!g.items.has(m.item)) g.items.set(m.item, m);
+  }
+  const top = (map) => [...map].sort((a, b) => b[1] - a[1])[0][0];
+  return [...by.values()].map((g) => {
+    const items = [...g.items.values()].sort((a, b) => (a.date < b.date ? 1 : -1));
+    return { key: g.key, name: top(g.names), aliases: [...g.names.keys()].filter((n) => n !== top(g.names)), type: top(g.types),
+      nats: [...g.nats], roles: ACTOR_ROLE_ORDER.filter((r) => g.roles.has(r)), count: items.length,
+      first: items.at(-1).date, last: items[0].date, items };
+  }).sort((a, b) => b.count - a.count || (a.last < b.last ? 1 : -1) || a.name.localeCompare(b.name));
+}
+
+function actorExport(rows, from, to, format) {
+  const entities = rows.map((g) => ({
+    name: g.name, aliases: g.aliases, type: g.type, nationalities: g.nats, roles: g.roles,
+    mentions: g.count, first_seen: g.first, last_seen: g.last,
+    appearances: g.items.map((m) => ({ date: m.date, kind: m.kind, title: m.title, role: m.role, basis_sv: m.basis_sv,
+      sources: (m.sources || []).map((x) => ({ outlet: x.outlet, title: x.title, url: x.url })) })),
+  }));
+  let body; let type; let ext;
+  if (format === 'csv') {
+    const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines = [['namn', 'alias', 'typ', 'nationalitet', 'roller', 'antal', 'forst_sedd', 'senast_sedd', 'kallor'].join(';')];
+    for (const e of entities) {
+      const urls = [...new Set(e.appearances.flatMap((a) => a.sources.map((x) => x.url)))];
+      lines.push([e.name, e.aliases.join(' | '), e.type, e.nationalities.join(' '), e.roles.join(' '), e.mentions, e.first_seen, e.last_seen, urls.join(' ')].map(cell).join(';'));
+    }
+    body = '﻿' + lines.join('\r\n'); type = 'text/csv;charset=utf-8'; ext = 'csv';
+  } else {
+    body = JSON.stringify({ schema: 'hotmonitor.actors/1', generated_at: new Date().toISOString(), period: { from, to },
+      note: 'Aktörer som öppna källor nämner i samband med misstänkt verksamhet. Misstanke är inte skuld; uppgifterna är inte verifierade.',
+      entities }, null, 2);
+    type = 'application/json'; ext = 'json';
+  }
+  const url = URL.createObjectURL(new Blob([body], { type }));
+  const a = h('a', { href: url, download: `hotmonitor-aktorer-${from}-${to}.${ext}` });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  adminSend('POST', '/api/admin/entities/export', { from, to, count: entities.length, format }).catch(() => {});
+}
+
+async function viewActors() {
+  if (!isAdmin()) return adminOnly();
+  const data = await adminGet('/api/admin/entities');
+  const head = h('header', { class: 'page-head' }, h('div', null, h('div', { class: 'kicker' }, 'Administratörer'), h('h1', { class: 'title-xl' }, 'Aktörer i incidenter')));
+  if (!data || !(data.mentions || []).length) {
+    return frag(head, emptyState('Inga aktörer inlästa ännu. De läses ur incidenterna och händelserna varje morgon.'));
+  }
+  const mentions = data.mentions;
+  const latest = mentions.reduce((d, m) => (m.date > d ? m.date : d), '');
+  actorUi.to = actorUi.to || latest;
+  actorUi.from = actorUi.from || addDays(actorUi.to, -89);
+  const list = h('div');
+  const info = h('p', { class: 'small muted' });
+  const exportBar = h('div', { class: 'actor-export' });
+  let shown = [];
+
+  const inp = (k) => h('input', { type: 'date', value: actorUi[k], 'aria-label': k === 'from' ? 'Från' : 'Till',
+    onchange: (ev) => { actorUi[k] = ev.target.value || actorUi[k]; draw(); } });
+  const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Typ' });
+  const paintSeg = () => seg.replaceChildren(...[['', 'Alla'], ...Object.entries(ACTOR_TYPE)].map(([id, label]) =>
+    h('button', { type: 'button', 'aria-pressed': String(actorUi.type === id), onclick: () => { actorUi.type = id; draw(); } }, label)));
+  const minSel = h('select', { 'aria-label': 'Minst antal', onchange: (ev) => { actorUi.min = Number(ev.target.value); draw(); } },
+    [1, 2, 3, 5].map((n) => h('option', { value: String(n), selected: actorUi.min === n || null }, n === 1 ? 'Minst 1 incident' : `Minst ${n} incidenter`)));
+  const search = h('input', { type: 'search', class: 'feat-search', placeholder: 'Sök namn …', value: actorUi.q,
+    oninput: (ev) => { actorUi.q = ev.target.value; draw(); } });
+
+  function draw() {
+    paintSeg();
+    const q = fnorm(actorUi.q);
+    shown = actorGroups(mentions, actorUi.from, actorUi.to)
+      .filter((g) => (!actorUi.type || g.type === actorUi.type) && g.count >= actorUi.min
+        && (!q || fnorm([g.name, ...g.aliases].join(' ')).includes(q)));
+    const chosen = () => shown.filter((g) => !actorUi.off.has(g.key));
+    const paintBar = () => {
+      const n = chosen().length;
+      exportBar.replaceChildren(
+        h('span', { class: 'small' }, `${n} av ${shown.length} valda`),
+        h('button', { class: 'btn btn-primary', type: 'button', disabled: n ? null : true, onclick: () => actorExport(chosen(), actorUi.from, actorUi.to, 'json') }, 'Exportera (JSON)'),
+        h('button', { class: 'btn', type: 'button', disabled: n ? null : true, onclick: () => actorExport(chosen(), actorUi.from, actorUi.to, 'csv') }, 'CSV'));
+    };
+    info.textContent = `${shown.length} aktörer nämns i incidenter och händelser ${dateShort(actorUi.from)}–${dateShort(actorUi.to)}, flest nämnanden först.`;
+    list.replaceChildren(shown.length ? h('div', { class: 'card list' }, shown.map((g) => {
+      const box = h('input', { type: 'checkbox', checked: !actorUi.off.has(g.key) || null, 'aria-label': `Välj ${g.name}`,
+        onchange: (ev) => { if (ev.target.checked) actorUi.off.delete(g.key); else actorUi.off.add(g.key); paintBar(); } });
+      const more = h('details', { class: 'actor-more' },
+        h('summary', { class: 'small' }, 'Incidenter och källor'),
+        h('ul', { class: 'fosint-list' }, g.items.map((m) => h('li', null,
+          h('b', null, `${dateShort(m.date)} ${m.date.slice(0, 4)}: `), m.title, m.basis_sv ? h('span', { class: 'muted' }, ` – ${m.basis_sv}`) : null, ' ',
+          (m.sources || []).map((x) => [externalButton(x.url, { outlet: x.outlet }, x.outlet || 'Källa'), ' '])))));
+      return h('div', { class: 'row actor-row' },
+        box,
+        h('span', { class: 'row-main' },
+          h('span', { class: 'row-title' }, g.name),
+          h('span', { class: 'row-sub' }, [ACTOR_TYPE[g.type], g.nats.map(countryName).join(', ') || null, g.roles.join(', '),
+            `senast ${dateShort(g.last)}`, g.aliases.length ? `även ${g.aliases.slice(0, 3).join(', ')}` : null].filter(Boolean).join(' · ')),
+          more),
+        h('span', { class: 'fkit-n' }, String(g.count)));
+    })) : emptyState('Inga aktörer i perioden med de valen.'));
+    paintBar();
+  }
+  draw();
+  return frag(head,
+    h('p', { class: 'body-sm' }, 'Personer, företag, organisationer och fartyg som öppna källor nämner i samband med misstänkt verksamhet (sabotage, spionage, sanktionsbrott, skuggflottan, påverkan), alla nationaliteter. Välj period och vilka som ska med, och exportera dem för vidare sökning i ett annat system.'),
+    h('div', { class: 'actor-tools' }, h('label', { class: 'small' }, 'Från ', inp('from')), h('label', { class: 'small' }, 'Till ', inp('to')), minSel),
+    seg, search, info, exportBar, list,
+    h('p', { class: 'notice' }, 'Namnen kommer ur rapporteringen och läses ut av AI. De är inte verifierade, och att någon nämns som misstänkt betyder inte att hen är skyldig. Offer, vittnen, journalister och tjänstemän tas inte med. Varje export loggas.'));
+}
+
 // ---------------------------------------------------------------- satellite fire (Version 3.18)
 // NASA FIRMS's own map, opened at the place and on the attack day and the
 // next, so anyone can look at the fire detections themselves.
@@ -6011,6 +6140,9 @@ function runsSection(runs) {
 // What has changed, newest first. Added to by hand with each change worth
 // telling the admins about.
 const RELEASE_NOTES = [
+  ['2026-12-03', 'Aktörer i incidenter (administratörer)', [
+    'Ny funktion för administratörer, nås från funktionslistan: personer, företag, organisationer och fartyg som nämns i samband med misstänkt verksamhet, rangordnade efter hur många incidenter som nämner dem i vald period, och export av urvalet som fil.',
+  ]],
   ['2026-12-03', 'Fler källor om baserna och säkrare morgonrapport', [
     'Styrkor: varje bas har rutan Fler källor med Wikidata, nyheter om satellitbilder, Militarnyi (märkt partsinlaga), analysinstitut (OSW, RUSI, IISS, CSIS, FOI, ISW) och FAS om kärnvapen. Oryx visar Rysslands fotobekräftade materielförluster.',
     'En ny nattläsning kl. 01.30 håller källorna uppdaterade; alla baser lästes in en gång från början.',

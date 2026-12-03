@@ -248,6 +248,20 @@ def push_incidents(data: dict) -> bool:
         return False
 
 
+def push_entities(data: dict) -> bool:
+    """The actors named in the incidents (src/entities.py, Version 3.66; admins only in the app)."""
+    if not _config():
+        print("  App upload skipped - HOTMONITOR_URL / CF_ACCESS_CLIENT_* not set")
+        return False
+    try:
+        _request("PUT", "/api/ingest/entities", data)
+        print(f"  Uploaded the actors to web app ({len(data.get('mentions', []))} mentions)")
+        return True
+    except Exception as e:
+        print(f"  ! Entities upload failed: {e}")
+        return False
+
+
 def push_strikes(data: dict) -> bool:
     """Russia's air attacks on Ukraine, per night (src/strikes.py)."""
     if not _config():

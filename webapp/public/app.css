@@ -1427,3 +1427,11 @@ span.feat-glow { min-height: 22px; padding: 0 9px; font-size: 12px; }
 .fosint-list { margin: 0; padding-left: 18px; }
 .fosint-list li { margin: 3px 0; font-size: 14px; line-height: 1.35; }
 .fosint-list a { color: inherit; text-decoration: underline; text-decoration-color: rgba(127,127,127,.5); }
+
+/* Version 3.66: actors in the incidents */
+.actor-tools { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 10px 0; }
+.actor-tools input[type=date], .actor-tools select { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line, #d0d4da); background: transparent; color: inherit; }
+.actor-export { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 12px; position: sticky; top: 0; z-index: 2; background: var(--bg, #fff); padding: 6px 0; }
+.actor-row { align-items: flex-start; gap: 10px; }
+.actor-row input[type=checkbox] { width: 20px; height: 20px; margin-top: 2px; flex: none; }
+.actor-more summary { cursor: pointer; margin-top: 4px; color: var(--muted, #8a93a3); }

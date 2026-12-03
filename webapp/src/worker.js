@@ -451,6 +451,12 @@ async function dispatch(req, path, method, who) {
     return ingestCourses(request, env);
   }
 
+  if (path === '/api/ingest/entities') {
+    allow(method, 'PUT');
+    requireMachine(who);
+    return ingestEntities(request, env);
+  }
+
   if (path === '/api/ingest/incidents') {
     allow(method, 'PUT');
     requireMachine(who);
@@ -672,6 +678,21 @@ async function routeAdmin(req, path, method) {
       'SELECT * FROM audit_log ORDER BY id DESC LIMIT 500'
     ).all();
     return json(results);
+  }
+
+  // Version 3.66: actors named in the incidents and events (src/entities.py).
+  if (path === '/api/admin/entities') {
+    allow(method, 'GET');
+    const row = await env.DB.prepare('SELECT data FROM entity_maps ORDER BY date DESC LIMIT 1').first();
+    return new Response(row ? row.data : 'null', { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+  }
+  if (path === '/api/admin/entities/export') {
+    allow(method, 'POST');
+    const b = await readJson(request);
+    const n = b && Number.isInteger(b.count) ? b.count : null;
+    const span = b && DATE_RE.test(b.from || '') && DATE_RE.test(b.to || '') ? `${b.from}..${b.to}` : null;
+    await audit(env, who.email, 'entities_export', span, { count: n, format: b && b.format === 'csv' ? 'csv' : 'json' });
+    return json({ ok: true });
   }
 
   if (path === '/api/admin/status') {
@@ -2274,6 +2295,33 @@ async function ingestCourses(request, env) {
 // ---------------------------------------------------------------------------
 const FORCE_BRANCHES = new Set(['flyg', 'marin', 'armé', 'luftvärn', 'robot', 'fallskärm']);
 const FORCE_STATUSES = new Set(['anfallen', 'aktiv', 'okänd']);
+
+// Version 3.66: the actors in the incidents and events (src/entities.py), admins only.
+const ENTITY_TYPES = new Set(['person', 'foretag', 'organisation', 'fartyg']);
+const ENTITY_ROLES = new Set(['misstänkt', 'gripen', 'åtalad', 'dömd', 'sanktionerad', 'kopplad']);
+async function ingestEntities(request, env) {
+  const b = await readJson(request);
+  if (!b || typeof b !== 'object' || !DATE_RE.test(b.date || '')) throw new HttpError(400, 'body must be an actor list with a date');
+  if (!Array.isArray(b.mentions) || b.mentions.length > 20000) throw new HttpError(400, 'mentions must be an array of at most 20000');
+  const str = (v, max) => typeof v === 'string' && v.length <= max;
+  for (const m of b.mentions) {
+    if (!m || !str(m.name, 120) || !m.name || !str(m.key, 120) || !ENTITY_TYPES.has(m.type) || !ENTITY_ROLES.has(m.role)
+        || !DATE_RE.test(m.date || '') || !str(m.item, 120) || !Array.isArray(m.sources)) {
+      throw new HttpError(400, `mention ${String(m && m.name).slice(0, 40)}: name, key, type, role, date, item and sources`);
+    }
+    for (const s of m.sources) {
+      if (!s || !str(s.url, 1000) || !/^https?:\/\//.test(s.url)) throw new HttpError(400, `mention ${m.name}: a source needs an http(s) url`);
+      if (blockedSource(s.url) || blockedOutlet(s.outlet)) throw new HttpError(400, `mention ${m.name}: a blocked source`);
+    }
+  }
+  const data = JSON.stringify(b);
+  if (data.length > MAX_BODY_BYTES) throw new HttpError(413, 'actor list too large');
+  await env.DB.batch([
+    env.DB.prepare('INSERT INTO entity_maps (date, data) VALUES (?, ?) ON CONFLICT(date) DO UPDATE SET data = excluded.data').bind(b.date, data),
+    env.DB.prepare("DELETE FROM entity_maps WHERE date < date('now', '-7 days')"),
+  ]);
+  return json({ ok: true, mentions: b.mentions.length });
+}
 
 // Version 3.48: the incident log (src/incidents.py).
 const INCIDENT_CATS = new Set(['sabotage', 'kabel', 'dronare', 'spionage', 'hot', 'gps', 'paverkan']);

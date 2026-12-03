@@ -1508,3 +1508,23 @@ Modes: `full` (every base; the job `forces_osint_full`, run once), `nightly` (Or
 
 **Alarms.** The morning report prints `! Reducerad rapport: …` when the reserve model wrote the sweep or it has fewer than 4 events. The run is then `partial`, and `ingestRun` pushes an alarm to the admins. A workflow step with `if: cancelled()` runs `run_job.py --cancelled`, which reports the run under way (`$RUNNER_TEMP/hm_current_run.json`) as `failed` with a warning. This step is in scheduled-jobs, trends and authorities.
 
+## Version 3.66: actors in the incidents
+
+`src/entities.py` reads the incident log (`data/incidents.json`) and the morning reports' events (`reports/*_report_data.json`). Only items with at least one source that passes the blocklist are read. The light model gets 25 items per call and lists the persons, companies (`foretag`), organisations and vessels (`fartyg`) that the text ties to suspected hostile or illicit activity, with:
+- role: `misstänkt`, `gripen`, `åtalad`, `dömd`, `sanktionerad` or `kopplad`;
+- nationality: ISO-2, or null;
+- `basis_sv`.
+
+Victims, witnesses, journalists, analysts and officials who only comment or act in office are excluded, as are countries themselves. A name not found in the item's text or its source headlines is dropped. Each item is read once (`done`). The morning run reads at most 4 calls of new items after the incident log. The job `entities_backfill` reads up to 40 calls.
+
+**Mention:** `{name, key, type, role, nationality, basis_sv, item, date, kind (incident|event), title, sources: [{outlet, title, url}] (max 3)}`. `key` folds spelling, case, accents and company suffixes.
+
+**Storage and access:**
+- `PUT /api/ingest/entities` (machine) stores `{date, updated, note, mentions}` in `entity_maps` (migration 0024; kept for a week). Blocked sources are refused.
+- `GET /api/admin/entities` (admins only, `no-store`; the service worker never caches /api/admin/) returns the latest document.
+- `POST /api/admin/entities/export` with `{from, to, count, format}` writes an `entities_export` row to the audit log.
+
+**App:** `#/aktorer` is admin-only and reached only from the function list. It groups the mentions in a period by `key` and ranks them by the number of distinct incidents and events. Filters: type, minimum count and name. The chosen rows export as a file:
+- JSON: `schema: "hotmonitor.actors/1"`, `period`, `entities: [{name, aliases, type, nationalities, roles, mentions, first_seen, last_seen, appearances: [{date, kind, title, role, basis_sv, sources}]}]`. This is the format a later API to another system will serve.
+- CSV: semicolon-separated, UTF-8 with BOM.
+

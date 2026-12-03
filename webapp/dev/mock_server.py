@@ -406,6 +406,24 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(200, sorted(live, key=lambda n: n["ts"], reverse=True))
         if path == "/api/reads":
             return self._json(200, {"item_ids": sorted(READS.get(EMAIL, set())), "last_visit": LAST_VISIT})
+        if path == "/api/admin/entities":
+            # Version 3.66: data/entities.json as the app gets it, else a small invented sample.
+            import sys
+            sys.path.insert(0, str(ROOT / "src"))
+            import entities
+            st = entities.load()
+            if not st["mentions"]:
+                src = [{"outlet": "Exempel", "title": "Exempelrubrik", "url": "https://example.com/a"}]
+                st["mentions"] = [
+                    {"name": n, "key": entities.key(n), "type": t, "role": r, "nationality": c, "basis_sv": b, "item": f"inc:{i}",
+                     "date": d, "kind": "incident", "title": f"Exempelincident {i}", "sources": src}
+                    for i, (n, t, r, c, b, d) in enumerate([
+                        ("Eagle S", "fartyg", "misstänkt", "CK", "Misstänks ha dragit ankaret över kabeln.", "2026-11-20"),
+                        ("Eagle S", "fartyg", "kopplad", "CK", "Nämns som del av skuggflottan.", "2026-11-28"),
+                        ("GRU unit 29155", "organisation", "misstänkt", "RU", "Pekas ut som beställare av sabotaget.", "2026-11-25"),
+                        ("Exempel Trading LLC", "foretag", "sanktionerad", "AE", "Sanktionerat för export av komponenter.", "2026-10-02"),
+                        ("Exempel Person", "person", "gripen", "DE", "Gripen misstänkt för spioneri.", "2026-11-30")])]
+            return self._json(200, entities.payload(st))
         if path == "/api/admin/users":
             rows = []
             for u in USERS.values():
@@ -517,6 +535,8 @@ class Handler(SimpleHTTPRequestHandler):
         err = self._gate(path, "POST")
         if err is not None:
             return err
+        if path == "/api/admin/entities/export":
+            return self._json(200, {"ok": True})
         if path == "/api/brief":
             body = self._body() or {}
             if not any((v or {}).get("mode") in ("med", "fokus") and (v or {}).get("items") for v in (body.get("sections") or {}).values()):
