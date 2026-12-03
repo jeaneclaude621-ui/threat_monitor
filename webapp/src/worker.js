@@ -81,6 +81,10 @@ const RUN_JOBS = {
   // Version 3.26: half past, so it does not start with the thread check at 12 and 21.
   trends: { label: 'Narrativ', hours: [8, 12, 16], minute: 30, maxMinutes: 25, workflow: 'trends.yml' },
   authorities: { label: 'Myndigheter', hours: [7, 16], maxMinutes: 15, workflow: 'authorities.yml' },
+  // Version 3.67: GitHub's own hourly schedule ran it about once a day; the
+  // Worker starts it every hour 06-22. telegram.yml takes only `job`.
+  telegram: { label: 'Telegramlogg', hours: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22], maxMinutes: 30,
+    workflow: 'telegram.yml', inputs: { job: 'collect' } },
 };
 const RUN_START_GRACE_MIN = 75;   // GitHub's own cron, the fallback, can lag
 const RUN_ID_RE = /^[0-9a-f]{32}$/;
@@ -90,7 +94,7 @@ const MAC_QUIET_MIN = 30;
 // Version 3.8: the cron that starts the runs (wrangler.jsonc). It fires at
 // both UTC hours that can be each Stockholm hour in RUN_JOBS, summer and
 // winter time; startDueRuns starts only the jobs due at the Stockholm hour.
-const DISPATCH_CRON = '0 1,2,5,6,10,11,14,15 * * *';
+const DISPATCH_CRON = '0 1,2,4-21 * * *';   // Version 3.67: every hour 04-21 UTC for the Telegram log
 // The jobs due at half past (`minute: 30` in RUN_JOBS), same idea.
 const DISPATCH_CRON_HALF = '30 0,6,7,10,11,14,15,23 * * *';          // the invitation job (GitHub Actions) polls every 5 min; its cron can lag
 
@@ -2153,16 +2157,22 @@ function runHealth(spec, last, nowMs) {
 
 async function runsStatus(env, nowMs, pendingInvites, invitePullAt) {
   const jobNames = Object.keys(RUN_JOBS);
-  const { results } = await env.DB.prepare(`SELECT * FROM runs WHERE job IN (${jobNames.map(() => '?').join(', ')}) ORDER BY started_at DESC LIMIT 30`)
-    .bind(...jobNames).all();
+  const marks = jobNames.map(() => '?').join(', ');
+  // Version 3.67: each job's latest run on its own - the hourly Telegram log
+  // would push the morning report out of the 30 most recent.
+  const [{ results }, { results: latest }] = await Promise.all([
+    env.DB.prepare(`SELECT * FROM runs WHERE job IN (${marks}) ORDER BY started_at DESC LIMIT 30`).bind(...jobNames).all(),
+    env.DB.prepare(`SELECT r.* FROM runs r JOIN (SELECT job, MAX(started_at) AS m FROM runs WHERE job IN (${marks}) GROUP BY job) x
+      ON r.job = x.job AND r.started_at = x.m`).bind(...jobNames).all(),
+  ]);
   const recent = results.map((r) => ({ ...r, warnings: JSON.parse(r.warnings || '[]') }));
   const jobs = Object.entries(RUN_JOBS).map(([job, spec]) => {
-    const last = results.find((r) => r.job === job) || null;
+    const last = latest.find((r) => r.job === job) || null;
     return {
       job, label: spec.label,
       due: spec.hours.map((h) => `${String(h).padStart(2, '0')}:${String(spec.minute || 0).padStart(2, '0')}`),
       ...runHealth(spec, last, nowMs),
-      last: last ? recent.find((r) => r.id === last.id) : null,
+      last: last ? { ...last, warnings: JSON.parse(last.warnings || '[]') } : null,
     };
   });
   // The invitation job (still `mac` in the API); red only when an invite waits.
@@ -2674,8 +2684,9 @@ async function startDueRuns(env, nowMs) {
   for (const [job, spec] of Object.entries(RUN_JOBS)) {
     if (!spec.hours.includes(hour) || (spec.minute || 0) !== half) continue;
     try {
-      // scheduled-jobs.yml runs several jobs and takes `job`; trends.yml does not.
-      const inputs = { test: 'false', at: String(hour) };
+      // scheduled-jobs.yml runs several jobs and takes `job`; trends.yml does not;
+      // a workflow with `inputs` of its own (telegram.yml) gets just those.
+      const inputs = spec.inputs ? { ...spec.inputs } : { test: 'false', at: String(hour) };
       if (spec.workflow === 'scheduled-jobs.yml') inputs.job = job;
       await dispatchWorkflow(env, spec.workflow, inputs);
     } catch (err) {

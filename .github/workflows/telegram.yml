@@ -7,7 +7,9 @@ name: Telegram log
 
 on:
   schedule:
-    - cron: "17 4-20 * * *"   # 06-22 Stockholm in summer, 05-21 in winter: nothing at night (each run reads 36 hours back)
+    # Version 3.67: the Worker starts it every hour 06-22 Stockholm (RUN_JOBS.telegram);
+    # GitHub's hourly schedule ran it about once a day. Kept as a fallback, three times a day.
+    - cron: "17 6,12,18 * * *"
   workflow_dispatch:
     inputs:
       job:

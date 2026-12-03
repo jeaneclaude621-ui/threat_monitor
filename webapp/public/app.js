@@ -6140,6 +6140,9 @@ function runsSection(runs) {
 // What has changed, newest first. Added to by hand with each change worth
 // telling the admins about.
 const RELEASE_NOTES = [
+  ['2026-12-03', 'Telegramloggen varje timme', [
+    'Telegramloggen körs nu varje timme 06–22 och syns på statussidan. Tidigare startade den bara ungefär en gång per dygn.',
+  ]],
   ['2026-12-03', 'Aktörer i incidenter (administratörer)', [
     'Ny funktion för administratörer, nås från funktionslistan: personer, företag, organisationer och fartyg som nämns i samband med misstänkt verksamhet, rangordnade efter hur många incidenter som nämner dem i vald period, och export av urvalet som fil.',
   ]],

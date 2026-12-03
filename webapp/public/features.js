@@ -17,6 +17,8 @@ export const AREAS = [
 ];
 
 export const FEATURES = [
+  { id: 'telegramlogg-varje-timme', area: 'admin', title: 'Telegramloggen körs varje timme igen', href: '#/admin', added: '2026-12-03', admin: true,
+    desc: 'Telegramloggen startas nu av appen varje timme 06–22, som de andra jobben, i stället för av GitHubs schema som bara körde den ungefär en gång per dygn. Den syns med egen lampa på statussidan.', keywords: 'telegram logg körning schema status timme' },
   { id: 'aktorer', area: 'admin', title: 'Aktörer i incidenter: sök fram och exportera', href: '#/aktorer', added: '2026-12-03', admin: true,
     desc: 'Personer, företag, organisationer och fartyg som öppna källor nämner i samband med misstänkt verksamhet i incidenterna och händelserna, alla nationaliteter. Välj period, typ och minsta antal incidenter; flest nämnanden först, med roll (misstänkt, gripen, åtalad, dömd, sanktionerad, kopplad), nationalitet och källor. Kryssa i vilka som ska med och exportera dem som JSON eller CSV för vidare sökning i ett annat system. Varje export loggas. Finns bara här i funktionslistan.', keywords: 'aktörer personer företag fartyg misstänkta export json csv incidenter sök entiteter' },
   { id: 'fler-kallor', area: 'styrkor', title: 'Fler källor om varje bas och Oryx-förluster', href: '#/styrkor', added: '2026-12-03',

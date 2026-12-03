@@ -1528,3 +1528,11 @@ Victims, witnesses, journalists, analysts and officials who only comment or act 
 - JSON: `schema: "hotmonitor.actors/1"`, `period`, `entities: [{name, aliases, type, nationalities, roles, mentions, first_seen, last_seen, appearances: [{date, kind, title, role, basis_sv, sources}]}]`. This is the format a later API to another system will serve.
 - CSV: semicolon-separated, UTF-8 with BOM.
 
+## Version 3.67: the Telegram log on the Worker's schedule
+
+GitHub's own hourly cron for telegram.yml ran about once a day. Now:
+- **Worker schedule:** `RUN_JOBS.telegram` starts it every hour 06–22 Stockholm, with `DISPATCH_CRON` now `0 1,2,4-21 * * *` (also in wrangler.jsonc).
+- **Inputs:** a `RUN_JOBS` entry with `inputs` is dispatched with just those (`{job: 'collect'}`). telegram.yml has no `test` or `at` input.
+- **Fallback:** telegram.yml keeps GitHub's cron three times a day (`17 6,12,18 * * *` UTC). The log is idempotent, so a double run does no harm.
+- **Status page:** `runsStatus` reads each job's latest run with its own query, so the hourly log cannot push the morning report out of the 30 most recent.
+

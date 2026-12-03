@@ -61,16 +61,20 @@ await startDueRuns(e.env, at('02:00'));   // 03:00 Stockholm
 expect('03:00: the morning report', e.dispatched.map((d) => [d.inputs.job, d.inputs.at]), [['daily', '3']]);
 
 // Version 3.26: Narrativ starts at half past, the others on the hour.
+// Version 3.67: the Telegram log on every hour 06-22 (telegram.yml, only `job`).
 e = makeEnv();
-await startDueRuns(e.env, at('07:00'));   // 08:00 Stockholm
-expect('08:00: no Narrativ', e.dispatched.length, 0);
+await startDueRuns(e.env, at('07:00'));   // 08:00 Stockholm: only the Telegram log
+expect('08:00: no Narrativ, the Telegram log', e.dispatched.map((d) => d.inputs), [{ job: 'collect' }]);
 await startDueRuns(e.env, at('07:30'));   // 08:30
-expect('08:30: Narrativ', e.dispatched.map((d) => d.inputs.at), ['8']);
+expect('08:30: Narrativ', e.dispatched.slice(1).map((d) => d.inputs.at), ['8']);
 e = makeEnv();
-await startDueRuns(e.env, at('11:00'));   // 12:00: the thread check, not Narrativ
-expect('12:00: only the thread check', e.dispatched.map((d) => d.inputs.job), ['hourly']);
+await startDueRuns(e.env, at('11:00'));   // 12:00: the thread check and the Telegram log, not Narrativ
+expect('12:00: the thread check and the Telegram log', e.dispatched.map((d) => d.inputs.job), ['hourly', 'collect']);
 await startDueRuns(e.env, at('11:30'));
-expect('12:30: Narrativ', e.dispatched.length, 2);
+expect('12:30: Narrativ', e.dispatched.length, 3);
+e = makeEnv();
+await startDueRuns(e.env, at('00:00'));   // 01:00: nothing at night
+expect('01:00: no Telegram log at night', e.dispatched.length, 0);
 expect('due time counts the half hour', new Date(lastDueMs([8], at('07:45'), 30)).toISOString().slice(11, 16), '07:30');
 
 console.log(`\nretry_test: ${pass} passed, ${fail} failed`);
