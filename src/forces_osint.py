@@ -282,7 +282,7 @@ def oryx(reads: Reads):
     if not cats:
         reads.note("Oryx", False, 0, "the page's lists were not found")
         i = text.find("Russia -")
-        print(f"  ! OSINT: Oryx read but not understood ({len(text)} characters; near 'Russia -': {text[max(i, 0):max(i, 0) + 300]!r})")
+        print(f"  ! OSINT: Oryx read but not understood ({len(text)} characters; near 'Russia -': {text[max(i, 0):max(i, 0) + 300]!r}; near 'Tanks': {text[max(ru.find("Tanks ("), 0):max(ru.find("Tanks ("), 0) + 300]!r})")
         return None
     reads.note("Oryx", True, len(cats))
     out = {"date": date.today().isoformat(), "url": ORYX_URL, "categories": cats[:25]}
