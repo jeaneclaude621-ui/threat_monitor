@@ -44,7 +44,7 @@ PUBLIC = ROOT / "webapp" / "public"
 MAX_PAGES = 3
 SCALE = ["Bekräftat", "Mycket sannolikt", "Sannolikt", "Möjligt", "Osannolikt", "Mycket osannolikt"]
 SECTION_LABEL = {
-    "index": "Hotindex", "events": "Händelser", "updates": "Löpande", "assessment": "Bedömningar under perioden",
+    "index": "Hotindex", "events": "Händelser under perioden", "updates": "Löpande", "assessment": "Bedömningar under perioden",
     "courses": "Handlingsalternativ", "authorities": "Myndigheter och Nato", "incidents": "Incidenter i Europa",
     "forces": "Styrkor: anfall mot ryska baser", "strikes": "Anfall mot Ukraina", "narratives": "Narrativ och vilseledning",
 }

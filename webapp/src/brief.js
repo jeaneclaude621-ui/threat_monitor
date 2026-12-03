@@ -74,7 +74,7 @@ export async function briefSource(env, from, to) {
   const toEnd = `${addDays(to, 1)}T00:00:00`;
   const prevFrom = addDays(from, -days);
   const q = (sql, ...args) => db.prepare(sql).bind(...args);
-  const [reps, evs, ups, auths, course, inc, strikes, forces] = await db.batch([
+  const [reps, evs, ups, auths, course, inc, strikes, forces, also] = await db.batch([
     q(`SELECT date, threat_index, threat_index_30d,
          json_extract(data, '$.index_band') AS band, json_extract(data, '$.trend_label') AS trend,
          json_extract(data, '$.executive_sv') AS exec, json_extract(data, '$.key_signals') AS signals,
@@ -98,6 +98,8 @@ export async function briefSource(env, from, to) {
             json_extract(b.value, '$.wikidata'), json_extract(b.value, '$.name'), json_extract(b.value, '$.lat'), json_extract(b.value, '$.lon')))
           FROM json_each(force_maps.data, '$.bases') b) AS bases
        FROM force_maps ORDER BY date DESC LIMIT 1`),
+    q(`SELECT r.date AS date, e.key AS k, json_extract(e.value, '$.title_sv') AS title_sv, json_extract(e.value, '$.refs') AS refs
+       FROM reports r, json_each(r.data, '$.also_reported') e WHERE r.date BETWEEN ? AND ? ORDER BY r.date, e.key`, from, to),
   ]);
   const sections = {};
 
@@ -124,7 +126,16 @@ export async function briefSource(env, from, to) {
       unknown: unknown.slice(0, 3).map((k) => clip(k, 300)).filter(Boolean),
       refs: refs(parse(e.articles, []), e.date, 8),
     };
-  }).sort((a, b) => (b.score || 0) - (a.score || 0) || (a.date < b.date ? 1 : -1));
+  });
+  // Also reported: the reports' shorter items, after the events (no score).
+  for (const a of also.results) {
+    if (!a.title_sv) continue;
+    sections.events.push({
+      id: `ar-${a.date}-${a.k}`, date: a.date, title: clip(a.title_sv, 200), text: '', score: null,
+      tags: ['Även rapporterat'], refs: refs(parse(a.refs, []), a.date, 6),
+    });
+  }
+  sections.events.sort((a, b) => (b.score || 0) - (a.score || 0) || (a.date < b.date ? 1 : -1));
 
   // Löpande: the hourly updates (outlets, no links of their own).
   sections.updates = ups.results.map((u) => ({

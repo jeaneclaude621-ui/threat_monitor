@@ -1330,3 +1330,4 @@ span.feat-glow { min-height: 22px; padding: 0 9px; font-size: 12px; }
 @keyframes brief-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .brief-wait .spinner { animation: none; } }
 .brief-past { display: flex; flex-direction: column; gap: 8px; }
+.brief-day { padding: 8px 12px 4px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--amber); background: var(--bg); border-bottom: 1px solid var(--line); }

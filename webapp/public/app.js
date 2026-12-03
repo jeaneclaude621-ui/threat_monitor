@@ -2343,7 +2343,7 @@ async function viewCourses() {
 const BRIEF_KEY = 'hm.brief';
 const BRIEF_SECTIONS = [
   { key: 'index', label: 'Hotindex och prognos', page: 1, image: 'Diagram över perioden', pick: 99, hint: 'Indexet varje dag. Hamnar på sida 1.' },
-  { key: 'events', label: 'Dygnets händelser', page: 2, image: 'Karta', pick: 6, hint: 'Rapporternas händelser, högst trovärdighet först.' },
+  { key: 'events', label: 'Händelser under perioden', page: 2, image: 'Karta', pick: 6, hint: 'Alla händelser från periodens morgonrapporter, varje dag, och det som även rapporterades. Högst trovärdighet först; byt till datumordning nedan.' },
   { key: 'incidents', label: 'Incidenter i Europa', page: 2, image: 'Karta', pick: 5, hint: 'Sabotage, drönare, kablar, spionage och GPS-störning.' },
   { key: 'forces', label: 'Styrkor: anfall mot ryska baser', page: 2, image: 'Karta', pick: 4, hint: 'Nätternas anfall mot baser och andra mål i Ryssland.' },
   { key: 'strikes', label: 'Anfall mot Ukraina', page: 2, image: 'Diagram per natt', pick: 99, hint: 'Avfyrade och nedskjutna drönare och robotar per natt.' },
@@ -2427,6 +2427,7 @@ function itemFocus(it, b) {
 function briefItems(b, key) {
   const list = ((b.source && b.source.sections[key]) || []).map((it) => ({ it, f: itemFocus(it, b) }));
   if (key === 'index' || key === 'strikes') return list.sort((x, y) => (x.it.date < y.it.date ? -1 : 1));
+  if (b.byDay) return list.sort((x, y) => (x.it.date < y.it.date ? 1 : x.it.date > y.it.date ? -1 : y.f - x.f || (y.it.score || 0) - (x.it.score || 0)));
   return list.sort((x, y) => y.f - x.f || (y.it.score || 0) - (x.it.score || 0) || (x.it.date < y.it.date ? 1 : -1));
 }
 
@@ -2590,17 +2591,21 @@ function briefSectionsStep(b, draw) {
     !off && list.length ? h('section', { class: 'card brief-items' },
       h('div', { class: 'brief-items-head' },
         h('span', null, `${picked.size} av ${list.length} valda`),
+        s.key !== 'index' && s.key !== 'strikes' && s.key !== 'courses' ? h('button', { class: 'linkbtn inline', type: 'button', onclick: () => { b.byDay = !b.byDay; draw(); } },
+          b.byDay ? 'Viktigast först' : 'Per dag') : null,
         h('span', { class: 'btn-row' },
           h('button', { class: 'linkbtn', type: 'button', onclick: () => { for (const x of list) picked.add(x.it.id); draw(); } }, 'Alla'),
           h('button', { class: 'linkbtn', type: 'button', onclick: () => { picked.clear(); draw(); } }, 'Inga'))),
-      list.slice(0, 60).map(({ it, f }) => {
+      list.slice(0, 80).map(({ it, f }, i, arr) => {
         const on = picked.has(it.id);
+        const dayHead = b.byDay && s.key !== 'index' && s.key !== 'strikes' && (i === 0 || arr[i - 1].it.date !== it.date)
+          ? h('div', { class: 'brief-day' }, dateShort(it.date)) : null;
         const nref = (it.refs || []).filter((r) => r.url).length;
-        return h('button', { type: 'button', class: 'brief-item', role: 'checkbox', 'aria-checked': String(on), onclick: togglePick(it.id) },
+        return [dayHead, h('button', { type: 'button', class: 'brief-item', role: 'checkbox', 'aria-checked': String(on), onclick: togglePick(it.id) },
           h('span', { class: `chk${on ? ' on' : ''}`, 'aria-hidden': 'true' }, on ? '✓' : ''),
           h('span', { class: 'row-main' },
             h('span', { class: 'row-title' }, it.title),
-            h('span', { class: 'row-sub' }, [dateShort(it.date), f >= 2 ? 'fokus' : null, nref ? `${nref} ${nref === 1 ? 'källa' : 'källor'}` : (s.key === 'updates' && (it.refs || []).length ? 'redaktioner utan länk' : null)].filter(Boolean).join(' · '))));
+            h('span', { class: 'row-sub' }, [dateShort(it.date), (it.tags || []).includes('Även rapporterat') ? 'även rapporterat' : null, f >= 2 ? 'fokus' : null, nref ? `${nref} ${nref === 1 ? 'källa' : 'källor'}` : (s.key === 'updates' && (it.refs || []).length ? 'redaktioner utan länk' : null)].filter(Boolean).join(' · '))))];
       })) : null,
     !list.length ? h('p', { class: 'hint' }, 'Inget i det här avsnittet under perioden.') : null,
     h('div', { class: 'brief-nav' },
