@@ -124,6 +124,17 @@ def key(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", t).strip()
 
 
+# A description, not a name: "Russian intelligence", "rysk underrättelsetjänst", "unknown hackers".
+GENERIC = re.compile(r"^(the )?(russian|russia s|rysk|ryska|pro russian|prorysk|ryssvanlig|unknown|okand|okanda|unidentified|foreign|"
+                     r"chinese|iranian|belarusian)?\s*(military |state |secret )?(intelligence( services?| agenc(y|ies))?|underrattelsetjanst(en|er)?|"
+                     r"security services?|special services?|services?|hackers?|agents?|spies|spioner|saboteurs?|sabotorer|military|militaren|"
+                     r"armed forces|government|regeringen|authorities|myndigheter(na)?)$")
+
+
+def generic(name: str) -> bool:
+    return bool(GENERIC.match(key(name)))
+
+
 def clean(a: dict, by_ref: dict) -> dict:
     item = by_ref.get(str(a.get("item") or "").strip())
     name = re.sub(r"\s+", " ", str(a.get("name") or "")).strip(" .,\"'")
@@ -133,7 +144,7 @@ def clean(a: dict, by_ref: dict) -> dict:
     hay = key(" ".join([item["title"], item["text"]] + [s["title"] for s in item["sources"]]))
     if key(name) not in hay and not all(w in hay.split() for w in key(name).split()):
         return None
-    if key(name) in {"russia", "russian federation", "kremlin", "ukraine", "belarus", "china", "iran"}:
+    if key(name) in {"russia", "russian federation", "kremlin", "ukraine", "belarus", "china", "iran"} or generic(name):
         return None
     t = a.get("type") if a.get("type") in TYPES else "organisation"
     role = a.get("role") if a.get("role") in ROLES else "kopplad"
@@ -194,7 +205,7 @@ def read(state: dict, max_calls: int) -> dict:
 def payload(state: dict) -> dict:
     return {"date": datetime.now().date().isoformat(), "updated": state.get("updated"),
             "note": "Aktörer som öppna källor nämner i samband med misstänkt verksamhet. Misstanke är inte skuld; inte verifierat.",
-            "mentions": sorted(state["mentions"], key=lambda m: (m["date"], m["item"]), reverse=True)}
+            "mentions": sorted((m for m in state["mentions"] if not generic(m["name"])), key=lambda m: (m["date"], m["item"]), reverse=True)}
 
 
 def push(state: dict) -> bool:

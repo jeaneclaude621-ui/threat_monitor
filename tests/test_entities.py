@@ -43,3 +43,10 @@ def test_read_dedupes_and_marks_done(monkeypatch, tmp_path):
     r = E.read(st, 4)
     assert r == {"calls": 1, "found": 1, "left": 0} and st["done"] == {"inc:x1": st["done"]["inc:x1"]}
     assert E.read(st, 4)["calls"] == 0
+
+
+def test_generic_descriptions_are_not_names():
+    for g in ("Russian intelligence", "rysk underrättelsetjänst", "unknown hackers", "Russian military intelligence", "saboteurs"):
+        assert E.generic(g), g
+    for n in ("GRU", "GRU Unit 29155", "FSB", "Alfa Watan", "Eagle S", "Oleg Levushkin"):
+        assert not E.generic(n), n
