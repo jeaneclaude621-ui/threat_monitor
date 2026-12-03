@@ -270,7 +270,9 @@ def oryx(reads: Reads):
     text = re.sub(r"<[^>]+>", " ", text)
     text = html.unescape(re.sub(r"\s+", " ", text))
     # The page lists Russia first, then Ukraine: read only up to Ukraine's part.
-    ru = text.split("Ukraine - ", 1)[0]
+    # (the page title says "... Of Ukraine - Oryx": cut at Ukraine's total, a number)
+    start = text.find("Russia - ")
+    ru = re.split(r"Ukraine - \d", text[max(start, 0):], maxsplit=1)[0]
     cats = []
     for m in re.finditer(r"([A-Z][A-Za-z ,-]{2,60}?) \(\s*(\d[\d,]*)\s*,\s*of which:?\s*(destroyed:\s*[\d,]+[^)]*)\)", ru):
         name = m[1].strip(" -")

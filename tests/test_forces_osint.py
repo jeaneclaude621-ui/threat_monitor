@@ -61,7 +61,8 @@ def test_source_down_stops_asking(monkeypatch):
 
 
 def test_oryx_parse_with_spans(monkeypatch):
-    page = ("<h3>Russia - 24341, of which: destroyed: 19294, damaged: 1012</h3>"
+    page = ("<title>Documenting Russian Equipment Losses During The Russian Invasion Of Ukraine - Oryx</title>"
+            "<h3>Russia - 24341, of which: destroyed: 19294, damaged: 1012</h3>"
             "<h3>Losses of Armoured Combat Vehicles [Tanks, AFVs] - 14219, of which: destroyed: 11238</h3>"
             "<h3>Tanks (<span>4123</span>, of which destroyed: <span>3172</span>, damaged: 159, captured: 477)</h3>"
             "<h3>Ukraine - 9000, of which: destroyed: 7000</h3>")
