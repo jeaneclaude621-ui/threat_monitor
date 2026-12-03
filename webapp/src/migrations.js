@@ -71,5 +71,9 @@ export const MIGRATIONS = [
  {
   "name": "0018_incidents.sql",
   "sql": "-- Version 3.48: the incident log (src/incidents.py), the whole log as one\n-- JSON document per day, the newest served at /api/incidents. A week kept.\nCREATE TABLE IF NOT EXISTS incident_maps (\n  date TEXT PRIMARY KEY,\n  data TEXT NOT NULL\n);\n"
+ },
+ {
+  "name": "0019_briefs.sql",
+  "sql": "-- Version 3.59: the weekly brief (src/brief.js). One row per brief: the\n-- choices as JSON, the status of the job that writes it, and the PDF.\n-- The Worker also makes this table itself when missing (IF NOT EXISTS).\nCREATE TABLE IF NOT EXISTS briefs (\n  id          TEXT PRIMARY KEY,\n  email       TEXT NOT NULL,\n  created_at  TEXT NOT NULL,\n  period_from TEXT NOT NULL,\n  period_to   TEXT NOT NULL,\n  title       TEXT,\n  status      TEXT NOT NULL,\n  spec        TEXT NOT NULL,\n  error       TEXT,\n  mail        INTEGER NOT NULL DEFAULT 0,\n  mailed_at   TEXT,\n  pages       INTEGER,\n  finished_at TEXT,\n  pdf         BLOB\n);\nCREATE INDEX IF NOT EXISTS briefs_email ON briefs (email, created_at);\n"
  }
 ];

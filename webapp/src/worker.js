@@ -31,6 +31,7 @@
  *   without e-mail addresses; everything else still needs a login.
  */
 
+import { briefSource, createBrief, listBriefs, getBrief, briefPdf, exportBrief, ingestBrief, BriefError } from './brief.js';
 import { MIGRATIONS } from './migrations.js';
 import { sendPush, allowedEndpoint, b64uDecode, checkPoint } from './webpush.js';
 
@@ -411,6 +412,13 @@ async function dispatch(req, path, method, who) {
     return markRead(request, env, who);
   }
 
+  // Version 3.59: the weekly brief (src/brief.js). Accounts only: it costs a
+  // model call and may send mail.
+  if (path === '/api/brief' || path.startsWith('/api/brief/')) {
+    requireUser(who);
+    return routeBrief(req, path, method, who).catch(briefHttp);
+  }
+
   if (path.startsWith('/api/admin/')) {
     requireUser(who);
     if (who.role !== 'admin') throw new HttpError(403, 'admins only');
@@ -514,6 +522,20 @@ async function dispatch(req, path, method, who) {
     return json(results.filter((r) => !blockedSource(r.url)));
   }
 
+  m = path.match(/^\/api\/export\/brief\/([0-9a-f-]{36})$/);
+  if (m) {
+    allow(method, 'GET');
+    requireMachine(who);
+    return exportBrief(env, m[1]).then(json, briefHttp);
+  }
+
+  m = path.match(/^\/api\/ingest\/brief\/([0-9a-f-]{36})$/);
+  if (m) {
+    allow(method, 'PUT');
+    requireMachine(who);
+    return ingestBrief(env, request, m[1]).then(json, briefHttp);
+  }
+
   if (path === '/api/export/all') {
     allow(method, 'GET');
     requireMachine(who);
@@ -532,6 +554,31 @@ async function dispatch(req, path, method, who) {
   }
 
   throw new HttpError(404, 'not found');
+}
+
+async function routeBrief(req, path, method, who) {
+  const { request, env, url } = req;
+  if (path === '/api/brief') {
+    if (method === 'GET') return json(await listBriefs(env, who));
+    allow(method, 'POST');
+    const body = await readJson(request);
+    return json(await createBrief(env, who, body,
+      (id) => dispatchWorkflow(env, 'brief.yml', { brief_id: id })), 201);
+  }
+  if (path === '/api/brief/source') {
+    allow(method, 'GET');
+    return json(await briefSource(env, url.searchParams.get('from'), url.searchParams.get('to')));
+  }
+  const m = path.match(/^\/api\/brief\/([0-9a-f-]{36})(\/pdf)?$/);
+  if (!m) throw new HttpError(404, 'not found');
+  allow(method, 'GET');
+  if (m[2]) return briefPdf(env, who, m[1]);
+  return json(await getBrief(env, who, m[1]));
+}
+
+function briefHttp(e) {
+  if (e instanceof BriefError) throw new HttpError(e.status, e.message);
+  throw e;
 }
 
 async function routeAdmin(req, path, method) {
