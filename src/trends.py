@@ -320,13 +320,24 @@ def ask_gemini(to_translate: list, todays: list, summary_date: str = None) -> di
                    for s in ("open", "ru")}
         parts.append(f"What spread on {summary_date}:\n\n" + "\n\n".join(
             f"=== {side}\n" + "\n".join(f"[{i['id']}] {i['where']} · {i['metric_sv']} · {i.get('title_sv') or i['title']}"
+                                         + (f"\n    {i['detail'][:400]}" if side == "ru" and i.get("detail") else "")
                                          for i in group)
             for side, group in by_side.items() if group))
         tasks.append("""- "open_sv": 2-4 Swedish sentences on what is spreading on the open
   side that day and what it seems to be about. Say plainly when little is.
 - "ru_sv": 2-4 Swedish sentences on which narratives the Russian side is
   pushing about NATO, Europe and the neighbours, as claims and narratives
-  ("ryska kanaler hävdar ..."), never as facts.""")
+  ("ryska kanaler hävdar ..."), never as facts.
+- "ru_brief": the longer version (Version 3.60), as an object:
+  "summary_sv": 5-8 Swedish sentences: the main narratives, who pushes
+  them, what they aim at (Sweden, the Nordic and Baltic states, NATO, the
+  EU, Ukraine's supporters) and what is new compared with earlier days;
+  "themes": 3-5 narratives, each {"title_sv": a short name (max 8 words),
+  "text_sv": 2-3 sentences on the claim and its purpose, "examples": 1-3
+  posts that show it, each {"id": the item's id in brackets above,
+  "quote": a short excerpt copied word for word from that post in its own
+  language (max 30 words, only from the "ru" items' text), "quote_sv": the
+  excerpt in Swedish}}. Everything as claims, never as facts.""")
     prompt = f"""Two sides of what spreads on the subject of Russia, NATO, the EU and
 Ukraine, kept apart:
 - "open": what people in Europe read on Wikipedia, searched on Google and
@@ -340,9 +351,10 @@ Write, in natural Swedish:
 {chr(10).join(tasks)}
 
 Respond as strict JSON with just those keys:
-{{"items": {{"<id>": {{"title_sv": "...", "summary_sv": "...", "on_topic": true}}}}, "open_sv": "...", "ru_sv": "..."}}"""
+{{"items": {{"<id>": {{"title_sv": "...", "summary_sv": "...", "on_topic": true}}}}, "open_sv": "...", "ru_sv": "...",
+ "ru_brief": {{"summary_sv": "...", "themes": [{{"title_sv": "...", "text_sv": "...", "examples": [{{"id": "...", "quote": "...", "quote_sv": "..."}}]}}]}}}}"""
     system = "You translate and summarise social-media and search trends for a Swedish security analysis team. Strict JSON only."
-    tokens = 1500 + 150 * len(to_translate)
+    tokens = 1500 + 150 * len(to_translate) + (1800 if summary_date else 0)
     # The light model, with its own daily quota: the reports' model ran out
     # on most runs on 2 Nov and left half the Russian posts untranslated.
     # The main model takes over if the light one is overloaded or spent.
@@ -351,6 +363,40 @@ Respond as strict JSON with just those keys:
     from common import lite_model, third_model, MODEL
     return ask_model_json(prompt, system=system, max_tokens=tokens,
                           model=lite_model() or None, fallback=third_model() or MODEL)
+
+
+def _norm(t: str) -> str:
+    return re.sub(r"\s+", " ", (t or "")).strip().lower()
+
+
+def ru_brief(raw, items: dict):
+    """The longer Russian-side summary (Version 3.60), checked: each example
+    must name a Russian post we have, and its quote must be in that post
+    word for word (else only the Swedish rendering is kept). Each example
+    gets the post's channel, time and link. None when nothing usable."""
+    if not isinstance(raw, dict) or not isinstance(raw.get("summary_sv"), str) or not raw["summary_sv"].strip():
+        return None
+    themes = []
+    for t in (raw.get("themes") or [])[:5]:
+        if not isinstance(t, dict) or not isinstance(t.get("title_sv"), str) or not t["title_sv"].strip():
+            continue
+        examples = []
+        for ex in (t.get("examples") or [])[:3]:
+            it = items.get(ex.get("id")) if isinstance(ex, dict) else None
+            if not it or it.get("side") != "ru" or it.get("off_topic"):
+                continue
+            quote = ex.get("quote") if isinstance(ex.get("quote"), str) else ""
+            if quote and _norm(quote.strip(" «»\"'…")) not in _norm(f"{it.get('title', '')} {it.get('detail', '')}"):
+                quote = ""      # not word for word: the original is not shown
+            quote_sv = ex.get("quote_sv") if isinstance(ex.get("quote_sv"), str) else ""
+            if not (quote or quote_sv):
+                continue
+            examples.append({"id": it["id"], "quote": quote.strip()[:300], "quote_sv": quote_sv.strip()[:400],
+                             "where": it.get("where"), "url": it.get("url"), "published": it.get("published"),
+                             "metric_sv": it.get("metric_sv")})
+        themes.append({"title_sv": t["title_sv"].strip()[:120], "text_sv": str(t.get("text_sv") or "").strip()[:800],
+                       "examples": examples})
+    return {"summary_sv": raw["summary_sv"].strip()[:2000], "themes": themes}
 
 
 # --------------------------------------------------------------------------
@@ -428,7 +474,8 @@ def run(dry_run: bool = False, force_summary: bool = False):
                     done += 1
             print(f"  Put {done} of {len(to_translate)} item(s) into Swedish")
             if summary_due:
-                data["summaries"][today] = {"date": today, "open_sv": result.get("open_sv"), "ru_sv": result.get("ru_sv")}
+                data["summaries"][today] = {"date": today, "open_sv": result.get("open_sv"), "ru_sv": result.get("ru_sv"),
+                                            "ru_brief": ru_brief(result.get("ru_brief"), data["items"])}
                 print("  Daily summary written")
         except Exception as e:
             print(f"  ! Swedish titles and summary failed ({e})")

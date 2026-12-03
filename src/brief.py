@@ -733,7 +733,7 @@ DEFAULT_MODES = {   # the app's own defaults (webapp/public/app.js, viewBrief)
 def check(period: str, out: Path) -> int:
     """A test brief from the app's data, the default choices, nothing sent."""
     frm, _, to = period.partition(":")
-    src = _call("GET", f"/api/brief/source?from={frm}&to={to}")
+    src = _call("GET", f"/api/export/brief-source?from={frm}&to={to}")
     counts = {k: len(v) for k, v in src["sections"].items() if isinstance(v, list)}
     print(f"  Source {frm} - {to}: {src.get('reports')} reports; {counts}")
     spec = {"from": frm, "to": to, "audience": "egen", "title": "", "question": "", "focus": [], "mail": False,

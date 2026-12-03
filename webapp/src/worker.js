@@ -415,8 +415,7 @@ async function dispatch(req, path, method, who) {
   // Version 3.59: the weekly brief (src/brief.js). Accounts only: it costs a
   // model call and may send mail.
   if (path === '/api/brief' || path.startsWith('/api/brief/')) {
-    // The job's --check reads the period too (GitHub Actions, the service token).
-    if (!(path === '/api/brief/source' && who && who.kind === 'machine')) requireUser(who);
+    requireUser(who);
     return routeBrief(req, path, method, who).catch(briefHttp);
   }
 
@@ -521,6 +520,14 @@ async function dispatch(req, path, method, who) {
     ).all();
     // A source added before Version 3.16 never reaches the analysis either.
     return json(results.filter((r) => !blockedSource(r.url)));
+  }
+
+  // The job's --check reads a period too: under /api/export, where Access
+  // exchanges the service token (it does not on the app's own paths).
+  if (path === '/api/export/brief-source') {
+    allow(method, 'GET');
+    requireMachine(who);
+    return briefSource(env, url.searchParams.get('from'), url.searchParams.get('to')).then(json, briefHttp);
   }
 
   m = path.match(/^\/api\/export\/brief\/([0-9a-f-]{36})$/);
@@ -2087,6 +2094,7 @@ async function ingestTrends(request, env) {
     ).bind(t.id, t.side, t.source, f.place, f.title, f.title_sv, f.summary_sv, f.url, f.detail, f.metric, f.spike,
            f.metric_sv, f.published, f.thread_id, t.first_seen, t.last_seen));
   }
+  const ruBriefs = [];
   for (const s of Array.isArray(body.summaries) ? body.summaries : []) {
     if (!s || !DATE_RE.test(s.date || '')) throw new HttpError(400, 'each summary needs a date');
     const open = str(s.open_sv, 5000); const ru = str(s.ru_sv, 5000);
@@ -2094,6 +2102,9 @@ async function ingestTrends(request, env) {
     stmts.push(env.DB.prepare(
       'INSERT INTO trend_summaries (date, open_sv, ru_sv) VALUES (?, ?, ?) ON CONFLICT(date) DO UPDATE SET open_sv = excluded.open_sv, ru_sv = excluded.ru_sv'
     ).bind(s.date, open, ru));
+    // Version 3.60: the longer Russian-side summary, when the run made one.
+    const brief = cleanRuBrief(s.ru_brief);
+    if (brief) ruBriefs.push([s.date, JSON.stringify(brief)]);
   }
   // Posts the run judged off the subject (2 Nov): taken out, not just left to age.
   const remove = Array.isArray(body.remove) ? body.remove.filter((id) => typeof id === 'string' && ITEM_ID_RE.test(id)).slice(0, 500) : [];
@@ -2102,6 +2113,14 @@ async function ingestTrends(request, env) {
   stmts.push(env.DB.prepare('DELETE FROM trends WHERE last_seen < ?').bind(cutoff));
   stmts.push(env.DB.prepare('DELETE FROM trend_summaries WHERE date < ?').bind(cutoff.slice(0, 10)));
   await env.DB.batch(stmts);
+  if (ruBriefs.length) {
+    try {
+      await env.DB.batch(ruBriefs.map(([date, data]) => env.DB.prepare('UPDATE trend_summaries SET ru_brief = ? WHERE date = ?').bind(data, date)));
+    } catch (e) {
+      if (!schemaMissing(e)) throw e;
+      console.error('migration 0020_ru_brief has not run:', e.message);
+    }
+  }
   if (body.sources && typeof body.sources === 'object') {
     await setMeta(env, 'trend_sources', JSON.stringify(body.sources).slice(0, 4000));
   }
@@ -2403,6 +2422,39 @@ async function ingestAuthorities(request, env) {
   return json({ ok: true, items: items.length });
 }
 
+/** Version 3.60: the longer Russian-side summary as the run sends it, checked. */
+function cleanRuBrief(b) {
+  if (!b || typeof b !== 'object' || typeof b.summary_sv !== 'string' || !b.summary_sv.trim()) return null;
+  const s = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+  const link = (u) => (typeof u === 'string' && /^https:\/\/t\.me\/[\w/]+$/.test(u) ? u : null);
+  return {
+    summary_sv: s(b.summary_sv, 2000),
+    themes: (Array.isArray(b.themes) ? b.themes : []).slice(0, 5).filter((t) => t && s(t.title_sv, 120)).map((t) => ({
+      title_sv: s(t.title_sv, 120), text_sv: s(t.text_sv, 800),
+      examples: (Array.isArray(t.examples) ? t.examples : []).slice(0, 3).filter((x) => x && (x.quote || x.quote_sv)).map((x) => ({
+        id: s(x.id, 64), quote: s(x.quote, 300), quote_sv: s(x.quote_sv, 400), where: s(x.where, 80),
+        url: link(x.url), published: s(x.published, 40), metric_sv: s(x.metric_sv, 120),
+      })),
+    })),
+  };
+}
+
+/** The newest longer Russian-side summary; guests get the text without the quotes and links. */
+async function latestRuBrief(env, guest) {
+  let row;
+  try {
+    row = await env.DB.prepare('SELECT date, ru_brief FROM trend_summaries WHERE ru_brief IS NOT NULL ORDER BY date DESC LIMIT 1').first();
+  } catch (e) {
+    if (schemaMissing(e)) return null;
+    throw e;
+  }
+  if (!row) return null;
+  let b;
+  try { b = JSON.parse(row.ru_brief); } catch { return null; }
+  if (guest) for (const t of b.themes || []) t.examples = [];
+  return { date: row.date, ...b };
+}
+
 /** One side at a time: the app asks for 'ru' only when the reader chose to see it. */
 async function listTrends(env, url, guest = false) {
   const side = url.searchParams.get('side') || 'open';
@@ -2424,7 +2476,8 @@ async function listTrends(env, url, guest = false) {
     items = results.filter((r) => r.title_sv || r.summary_sv);
     for (const r of items) { r.title = null; r.detail = null; r.url = null; }
   }
-  return json({ side, items, summaries: sums.results, sources: src ? JSON.parse(src.value) : null });
+  const brief = side === 'ru' ? await latestRuBrief(env, guest) : null;
+  return json({ side, items, summaries: sums.results, sources: src ? JSON.parse(src.value) : null, brief });
 }
 
 // ---------------------------------------------------------------------------

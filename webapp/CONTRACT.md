@@ -1381,7 +1381,8 @@ Service worker hm-v3.69.
 A signed-in person (not a guest) builds a brief of at most three A4 pages for a period of
 1 to 31 days, at `#/veckorapport` (under Mer).
 
-- `GET /api/brief/source?from=&to=` (users; also the service token, for the job's check):
+- `GET /api/brief/source?from=&to=` (users; the job's check reads the same at
+  `GET /api/export/brief-source`, where Access takes the service token):
   the period's material from D1 as one list per section, `{from, to, days, reports,
   courses_changed, incidents_before, sections: {index, events, updates, assessment, courses,
   authorities, incidents, forces, strikes, narratives}}`. Each item is

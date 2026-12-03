@@ -75,5 +75,9 @@ export const MIGRATIONS = [
  {
   "name": "0019_briefs.sql",
   "sql": "-- Version 3.59: the weekly brief (src/brief.js). One row per brief: the\n-- choices as JSON, the status of the job that writes it, and the PDF.\n-- The Worker also makes this table itself when missing (IF NOT EXISTS).\nCREATE TABLE IF NOT EXISTS briefs (\n  id          TEXT PRIMARY KEY,\n  email       TEXT NOT NULL,\n  created_at  TEXT NOT NULL,\n  period_from TEXT NOT NULL,\n  period_to   TEXT NOT NULL,\n  title       TEXT,\n  status      TEXT NOT NULL,\n  spec        TEXT NOT NULL,\n  error       TEXT,\n  mail        INTEGER NOT NULL DEFAULT 0,\n  mailed_at   TEXT,\n  pages       INTEGER,\n  finished_at TEXT,\n  pdf         BLOB\n);\nCREATE INDEX IF NOT EXISTS briefs_email ON briefs (email, created_at);\n"
+ },
+ {
+  "name": "0020_ru_brief.sql",
+  "sql": "-- Version 3.60: the longer summary of the Russian side (src/trends.py,\n-- ru_brief): the summary, 3-5 narratives and quoted examples, as JSON.\nALTER TABLE trend_summaries ADD COLUMN ru_brief TEXT;\n"
  }
 ];
