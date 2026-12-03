@@ -1483,3 +1483,9 @@ A signed-in person (not a guest) builds a brief of at most three A4 pages for a 
   file fetches. `GET /api/brief/archive?q=&sort=new|period|popular&format=pdf|pptx`, for
   everyone (guests too): finished shared briefs, never the maker or the address. A shared
   brief's file can be fetched by anyone with its id. Page `#/rapportarkiv`, a row in Mer.
+
+## Version 3.64: Gör rapport in the index box
+
+- The index box on Idag has two stacked buttons to the right of the figures: "Dagens brief"
+  (the Super Executive sheet) and "Gör rapport" (a link to `#/veckorapport`). The box is a
+  little tighter (padding, figure size). No new data.

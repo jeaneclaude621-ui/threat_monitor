@@ -123,18 +123,19 @@ p { margin: 0; }
 .hero-value { font-family: var(--serif); font-size: 34px; font-weight: 600; line-height: 1; margin-top: 2px; }
 .hero-value.amber { color: var(--hero-amber); }
 .hero-value { white-space: nowrap; }
-.hero-grid:has(.hero-brief) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
-.hero-grid:has(.hero-brief) .hero-label { font-size: 11px; letter-spacing: .5px; }
+.hero-grid:has(.hero-actions) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; }
+.hero-actions { display: flex; flex-direction: column; gap: 6px; align-self: center; }
+.hero-grid:has(.hero-actions) .hero-label { font-size: 11px; letter-spacing: .5px; }
 .hero-brief {
   align-self: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  width: 64px; min-height: 60px; padding: 8px 4px; border: 0; border-radius: 12px;
+  width: 62px; min-height: 46px; padding: 5px 3px; border: 0; border-radius: 10px; text-decoration: none;
   background: var(--hero-amber); color: var(--hero); box-shadow: 0 2px 6px rgba(0, 0, 0, .28);
-  font: 700 11px/1.15 var(--sans); text-align: center; cursor: pointer;
+  font: 700 10.5px/1.1 var(--sans); text-align: center; cursor: pointer; gap: 2px;
 }
 .hero-brief:hover { filter: brightness(1.08); }
 .hero-brief:active { transform: translateY(1px); box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
 .hero-brief:focus-visible { outline: 2px solid var(--hero-ink); outline-offset: 2px; }
-.hero-brief-ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.hero-brief-ic { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
 /* Version 3.61: Dagens brief, easier to read: a head that stays, the index
    line in a dark band, coloured section headings and roomy items. */
 .sheet-body:has(.db-head) { padding-top: 0; }
@@ -1392,7 +1393,7 @@ span.feat-glow { min-height: 22px; padding: 0 9px; font-size: 12px; }
 .ru-quote blockquote { margin: 0; font-family: var(--serif); font-size: 16px; line-height: 1.4; }
 .ru-quote blockquote.orig { font-family: var(--sans); font-size: 13px; color: var(--muted); }
 .ru-quote figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); }
-@media (max-width: 379px) { .hero-grid:has(.hero-brief) .hero-label { font-size: 10px; letter-spacing: .2px; } .hero-grid:has(.hero-brief) { gap: 8px; } }
+@media (max-width: 379px) { .hero-grid:has(.hero-actions) .hero-label { font-size: 10px; letter-spacing: .2px; } .hero-grid:has(.hero-actions) { gap: 6px; } .hero-value { font-size: 28px; } }
 
 /* Förslag: skapa egen rapport */
 .make-cta { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; border-radius: 14px; border: 0; cursor: pointer; text-align: left;
@@ -1414,3 +1415,9 @@ span.feat-glow { min-height: 22px; padding: 0 9px; font-size: 12px; }
 .rel-bar span { display: block; height: 100%; background: #2E7D5B; }
 .rel-bar.warn span { background: var(--amber); } .rel-bar.danger span { background: #B3261E; }
 .rel-now { color: #B3261E; font-weight: 600; font-size: 12px; }
+
+.hero-make { background: transparent; color: var(--hero-ink); box-shadow: inset 0 0 0 1.5px var(--hero-amber); }
+.hero-make:hover { background: rgba(255, 255, 255, .06); }
+/* Version 3.64: the index box a little tighter */
+.hero { padding: 10px 12px; gap: 6px; }
+.hero-value { font-size: 31px; }

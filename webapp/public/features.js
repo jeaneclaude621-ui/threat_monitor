@@ -17,6 +17,8 @@ export const AREAS = [
 ];
 
 export const FEATURES = [
+  { id: 'gor-rapport', area: 'idag', title: 'Gör rapport direkt från hotindexrutan', href: '#/veckorapport', added: '2026-12-03',
+    desc: 'Under Dagens brief i hotindexrutan finns knappen Gör rapport, som öppnar Egen underrättelserapport. Rutan är tätare så att båda får plats.', keywords: 'gör rapport egen rapport knapp hotindex idag' },
   { id: 'rapportarkiv', area: 'arkiv', title: 'Rapportarkiv för egna rapporter', href: '#/rapportarkiv', added: '2026-12-03',
     desc: 'Alla rapporter och presentationer som skapas och delas hamnar i ett gemensamt arkiv under Mer: sök på rubrik, fokus, fråga eller datum, välj rapporter eller presentationer och sortera på senast skapade, senaste perioden eller mest lästa. Utan namn och adresser; den som skapar väljer om den ska delas.', keywords: 'rapportarkiv arkiv egna rapporter presentationer sök dela' },
   { id: 'tillforlitlighet', area: 'admin', title: 'Hur ofta det fungerar', href: '#/admin', added: '2026-12-03', admin: true,

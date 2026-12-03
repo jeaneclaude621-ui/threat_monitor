@@ -1461,7 +1461,7 @@ function heroCard(r) {
         h('div', { class: 'hero-label amber' }, 'PROGNOS 30 DAGAR'),
         h('div', { class: 'hero-value amber' }, fmt1(r.threat_index_30d), h('small', null, ' /10')),
         h('div', { class: 'hero-sub' }, r.index_band_30d ? `Band ${r.index_band_30d}` : '')) : null,
-      dayBriefButton(r)),
+      heroActions(r)),
     h('div', { class: 'scale', role: 'img', 'aria-label': `Skala 0 till 10: i dag ${fmt1(r.threat_index)}${hasF ? `, prognos ${fmt1(r.threat_index_30d)}` : ''}` },
       h('div', { class: 'scale-fill', style: `width:${pct(r.threat_index)}` }),
       hasF ? h('div', { class: 'scale-tick', style: `left:${pct(r.threat_index_30d)}` }) : null),
@@ -1476,6 +1476,15 @@ function heroCard(r) {
 function sentenceCase(t) {
   const s = String(t || '').trim();
   return s === s.toUpperCase() ? s.charAt(0) + s.slice(1).toLowerCase() : s;
+}
+// Version 3.64: Dagens brief and Gör rapport side by side, stacked to the
+// right of the figures.
+function heroActions(r) {
+  const brief = dayBriefButton(r);
+  const make = h('a', { class: 'hero-brief hero-make', href: '#/veckorapport', 'aria-label': 'Gör en egen underrättelserapport', title: 'Gör egen rapport' },
+    icon(['M3 2.5h7l3 3v8H3z', 'M10 2.5v3h3', 'M8 7.5v4', 'M6 9.5h4'], 'hero-brief-ic'),
+    h('span', null, 'Gör rapport'));
+  return h('div', { class: 'hero-actions' }, brief, make);
 }
 function dayBriefButton(r) {
   const ex = r.executive_sv;
@@ -5962,6 +5971,9 @@ function runsSection(runs) {
 // What has changed, newest first. Added to by hand with each change worth
 // telling the admins about.
 const RELEASE_NOTES = [
+  ['2026-12-03', 'Gör rapport i hotindexrutan', [
+    'Under Dagens brief i hotindexrutan finns nu Gör rapport, som tar dig direkt till Egen underrättelserapport. Rutan är något tätare.',
+  ]],
   ['2026-12-03', 'Rapportarkiv och hur ofta det fungerar', [
     'Nytt rapportarkiv under Mer: alla egna rapporter och presentationer som delats, sökbara och sorterade. Du väljer själv om din rapport ska delas; namn och adress visas aldrig.',
     'Varje körning och varje läsning av en källa sparas nu, så statussidan visar hur ofta varje jobb och varje källa fungerar de senaste 30 dagarna, och hur det går med de egna rapporterna.',
