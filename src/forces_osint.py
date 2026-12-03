@@ -272,9 +272,9 @@ def oryx(reads: Reads):
     # The page lists Russia first, then Ukraine: read only up to Ukraine's part.
     ru = text.split("Ukraine - ", 1)[0]
     cats = []
-    for m in re.finditer(r"([A-Z][A-Za-z ,()-]{2,60}?) \((\d[\d,]*), of which:? (destroyed: [\d,]+[^)]*)\)", ru):
+    for m in re.finditer(r"([A-Z][A-Za-z ,-]{2,60}?) \(\s*(\d[\d,]*)\s*,\s*of which:?\s*(destroyed:\s*[\d,]+[^)]*)\)", ru):
         name = m[1].strip(" -")
-        parts = dict((k.strip(), int(v.replace(",", ""))) for k, v in re.findall(r"(destroyed|damaged|abandoned|captured): ([\d,]+)", m[3]))
+        parts = dict((k.strip(), int(v.replace(",", ""))) for k, v in re.findall(r"(destroyed|damaged|abandoned|captured):\s*([\d,]+)", m[3]))
         if name.startswith("Russia") or name.lower() in {c["name"].lower() for c in cats}:
             continue
         cats.append({"name": name, "name_sv": ORYX_SV.get(name), "total": int(m[2].replace(",", "")), **parts})
