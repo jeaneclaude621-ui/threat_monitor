@@ -1283,3 +1283,50 @@ span.feat-glow { min-height: 22px; padding: 0 9px; font-size: 12px; }
 .fkit-obs { color: var(--ink); }
 .fd-obs { border-left: 3px solid var(--amber); padding: 4px 0 4px 8px; margin: 6px 0 0; }
 .fd-obs .btn { min-height: 26px; padding: 1px 9px; font-size: 12px; vertical-align: baseline; }
+
+/* ---------------------------------------------------------------- the weekly brief (Version 3.59) */
+.brief { display: flex; flex-direction: column; gap: 14px; }
+.brief-card { gap: 12px; padding: 14px; }
+.brief-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.brief-steps li { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); text-align: center; }
+.brief-steps .n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 13px;
+  border: 1.5px solid var(--tap-line); background: var(--card); color: var(--muted); }
+.brief-steps li.done .n { background: var(--chip); color: var(--ink); border-color: var(--chip); }
+.brief-steps li.on .n { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.brief-steps li.on { color: var(--ink); font-weight: 600; }
+.brief-dates { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.brief .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); min-width: 0; }
+.brief .field input, .brief .field textarea { font: inherit; font-size: 16px; font-weight: 400; color: var(--ink); padding: 10px 12px; border-radius: 12px;
+  border: 1.5px solid var(--tap-line); background: var(--card); min-width: 0; width: 100%; box-sizing: border-box; }
+.brief .field textarea { resize: vertical; min-height: 64px; }
+.brief-nav { display: flex; justify-content: space-between; gap: 10px; }
+.brief-nav .btn { min-width: 0; }
+.brief-nav .btn.primary { flex: 1; max-width: 340px; margin-left: auto; }
+.brief-progress { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+.brief-progress b { color: var(--ink); }
+.brief-dots { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+.brief-dots span { height: 5px; border-radius: 3px; background: var(--tap-line); }
+.brief-dots span.fok { background: var(--amber); }
+.brief-dots span.off { background: var(--line); }
+.brief-dots span.on { outline: 2px solid var(--ink); outline-offset: 1px; }
+.seg .seg-fokus[aria-pressed="true"] { background: var(--amber); color: #fff; }
+.brief-items { display: flex; flex-direction: column; overflow: hidden; }
+.brief-items-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 12px; font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--line); }
+.brief-item { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: start; text-align: left; font: inherit; color: inherit;
+  background: none; border: none; border-bottom: 1px solid var(--line); padding: 10px 12px; cursor: pointer; }
+.brief-item:last-child { border-bottom: none; }
+.brief-item .chk { width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--tap-line); display: grid; place-items: center; font-size: 14px; background: var(--card); margin-top: 1px; }
+.brief-item .chk.on { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.brief-item[aria-checked="false"] .row-title { color: var(--muted); }
+.brief-pages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 640px) { .brief-pages { grid-template-columns: minmax(0, 1fr); } }
+.brief-page { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); display: flex; flex-direction: column; gap: 4px; }
+.brief-page h3 { margin: 0; font-family: var(--serif); font-size: 17px; }
+.brief-page ul { margin: 0; padding-left: 18px; font-size: 13px; display: flex; flex-direction: column; gap: 2px; }
+.brief-check { display: flex; gap: 10px; align-items: center; font-size: 14px; min-height: 44px; }
+.brief-check input { width: 20px; height: 20px; }
+.brief-wait { display: flex; gap: 10px; align-items: flex-start; }
+.brief-wait .spinner { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--line); border-top-color: var(--amber); animation: brief-spin 1s linear infinite; margin-top: 1px; }
+@keyframes brief-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .brief-wait .spinner { animation: none; } }
+.brief-past { display: flex; flex-direction: column; gap: 8px; }

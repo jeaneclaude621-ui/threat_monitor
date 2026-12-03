@@ -6,6 +6,7 @@ import {
   currentByArticle, myRows, chainOf, assess, undo, AuthError, OfflineError, DeniedError, HttpError,
   loadUpdates, loadReads, loadNotices, markRead, isRead, refreshAll, adminGet, adminSend,
   reportDevice, pushKey, pushSubscribe, pushUnsubscribe, pushPrefs, loadTrends, loadAuthorities, loadCourses, loadForces, loadStrikes, loadChannels, loadIncidents,
+  briefSource, listBriefs, getBrief, createBrief,
 } from './api.js';
 import { gesture, verdictFor, stepFor, vibrate, isDragging } from './swipe.js';
 import { FEATURES, AREAS, NEW_DAYS } from './features.js';
@@ -109,7 +110,7 @@ history.replaceState = (...args) => {
 
 const ROUTE_LABEL = { '': 'Idag', rapport: 'Rapporten', handelse: 'Händelsen', arkiv: 'Arkiv', amnen: 'Ämnen', karta: 'Karta',
   narrativ: 'Narrativ', trender: 'Narrativ', myndigheter: 'Myndigheter', handlingsalternativ: 'Handlingsalternativ',
-  styrkor: 'Styrkor', valkommen: 'Inbjudan', bedom: 'Bedöm', mina: 'Mina bedömningar', kalla: 'Källan', admin: 'Administration', om: 'Om', rattelser: 'Rättelser' };
+  styrkor: 'Styrkor', veckorapport: 'Veckoorientering', valkommen: 'Inbjudan', bedom: 'Bedöm', mina: 'Mina bedömningar', kalla: 'Källan', admin: 'Administration', om: 'Om', rattelser: 'Rättelser' };
 function labelOf(hash) {
   const first = hash.replace(/^#\/?/, '').split(/[/?]/)[0];
   if (first === 'styrkor' && /[?&](sys|unit)=/.test(hash)) return 'Förbandet';
@@ -284,7 +285,7 @@ function updateHash(mutate) {
 }
 
 // The pages behind "Mer" light that button instead of a tab.
-const MORE_ROUTES = new Set(['arkiv', 'rapport', 'amnen', 'myndigheter', 'handlingsalternativ', 'om', 'rattelser']);
+const MORE_ROUTES = new Set(['arkiv', 'rapport', 'amnen', 'myndigheter', 'handlingsalternativ', 'veckorapport', 'om', 'rattelser']);
 function setTab(tab) {
   const shown = MORE_ROUTES.has(currentRoute) ? 'mer' : tab;
   for (const a of document.querySelectorAll('.tabbar [data-tab]')) {
@@ -310,6 +311,7 @@ function openMore() {
         row('Ämnen', 'Sök och följ', go('#/amnen')),
         row('Myndigheter', 'Svenska lägesbilder', go('#/myndigheter')),
         row('Handlingsalternativ', null, go('#/handlingsalternativ')),
+        row('Veckoorientering', 'PDF, tre sidor', go('#/veckorapport')),
         row('Funktioner', nNew ? `${nNew} nya` : null, act(() => { markFeaturesSeen(); openFeatures(); }), nNew > 0),
         row('Notiser och hemskärm', null, act(openSettings)),
         canOfferInstall() ? row('Lägg till på hemskärmen', null, act(openInstall)) : null,
@@ -338,6 +340,7 @@ async function route({ keepScroll = false } = {}) {
     case 'narrativ': case 'trender': tab = 'narrativ'; view = () => viewTrends(q); break;
     case 'myndigheter': view = () => viewAuthorities(q); break;
     case 'handlingsalternativ': view = () => viewCourses(); break;
+    case 'veckorapport': view = () => viewBrief(); break;
     case 'styrkor': tab = 'styrkor'; view = () => (q.get('s') === 'anfall' ? viewStrikes()
       : q.get('sys') ? viewForceSystem(q.get('sys')) : q.get('unit') ? viewForceUnit(q.get('unit')) : viewForces()); break;
     case 'bedom': tab = 'bedom'; view = () => viewAssess(q); break;
@@ -2331,6 +2334,395 @@ async function viewCourses() {
         chevDown()))),
     a.courses.map((c, i) => coaSection(c, i, a.history || [])),
     h('p', { class: 'notice' }, 'AI-bedömning som uppdateras varje dag efter morgonrapporten, utifrån rapporten, trådbevakningen och sammanställningen Sverige och Nato. Den ryska sidan i Narrativ används inte. Sannolikheten ändras högst ett steg per dygn. Påverkar inte index. Kartan är schematisk.'));
+}
+
+// ---------------------------------------------------------------- the weekly brief (Version 3.59)
+// "Veckoorientering": period and recipient, focus, then each section of the
+// app one at a time with buttons for what to include, a look at what goes on
+// the three pages, and the PDF (written by .github/workflows/brief.yml).
+const BRIEF_KEY = 'hm.brief';
+const BRIEF_SECTIONS = [
+  { key: 'index', label: 'Hotindex och prognos', page: 1, image: 'Diagram över perioden', pick: 99, hint: 'Indexet varje dag. Hamnar på sida 1.' },
+  { key: 'events', label: 'Dygnets händelser', page: 2, image: 'Karta', pick: 6, hint: 'Rapporternas händelser, högst trovärdighet först.' },
+  { key: 'incidents', label: 'Incidenter i Europa', page: 2, image: 'Karta', pick: 5, hint: 'Sabotage, drönare, kablar, spionage och GPS-störning.' },
+  { key: 'forces', label: 'Styrkor: anfall mot ryska baser', page: 2, image: 'Karta', pick: 4, hint: 'Nätternas anfall mot baser och andra mål i Ryssland.' },
+  { key: 'strikes', label: 'Anfall mot Ukraina', page: 2, image: 'Diagram per natt', pick: 99, hint: 'Avfyrade och nedskjutna drönare och robotar per natt.' },
+  { key: 'authorities', label: 'Myndigheter och Nato', page: 2, image: null, pick: 4, hint: 'Svenska myndigheters och Natos besked.' },
+  { key: 'updates', label: 'Löpande', page: 2, image: null, pick: 0, hint: 'Timuppdateringarna. Har redaktionernas namn men inga egna länkar.' },
+  { key: 'assessment', label: 'Bedömningar under perioden', page: 2, image: null, pick: 0, hint: 'Varje dags bedömning i korthet.' },
+  { key: 'narratives', label: 'Narrativ och vilseledning', page: 2, image: null, pick: 0, hint: 'Ryska påståenden som rapporten pekat ut. Nämns, är aldrig källa.' },
+  { key: 'courses', label: 'Handlingsalternativ', page: 3, image: null, pick: 99, hint: 'Rysslands handlingsalternativ och indikatorerna. Hamnar på sida 3.' },
+];
+const BRIEF_DEFAULT_MODE = { index: 'med', events: 'fokus', incidents: 'med', forces: 'med', strikes: 'med', authorities: 'med', updates: 'ut', assessment: 'ut', narratives: 'ut', courses: 'med' };
+const FOCUS_AREAS = [
+  { id: 'ostersjon', label: 'Östersjön', words: ['östersjö', 'baltic', 'finska viken', 'gotland', 'kaliningrad', 'bornholm', 'skuggflott', 'shadow fleet'] },
+  { id: 'sverige', label: 'Sverige', cc: ['SE'], words: ['sverige', 'svensk', 'swed', 'gotland', 'stockholm'] },
+  { id: 'norden', label: 'Norden och Arktis', cc: ['NO', 'FI', 'DK', 'IS'], words: ['arktis', 'arctic', 'norden', 'nordic', 'finland', 'norge', 'norway'] },
+  { id: 'baltikum', label: 'Baltikum', cc: ['EE', 'LV', 'LT'], words: ['baltikum', 'estland', 'lettland', 'litauen', 'estonia', 'latvia', 'lithuania'] },
+  { id: 'polen', label: 'Polen', cc: ['PL'], words: ['polen', 'polsk', 'poland', 'polish'] },
+  { id: 'ukraina', label: 'Ukraina', cc: ['UA'], words: ['ukrain', 'kiev', 'kyiv'] },
+  { id: 'sabotage', label: 'Sabotage och infrastruktur', words: ['sabotage', 'kabel', 'cable', 'brand', 'arson', 'ledning', 'pipeline', 'infrastruktur', 'järnväg'] },
+  { id: 'luftrum', label: 'Drönare och luftrum', words: ['drönare', 'drone', 'luftrum', 'airspace', 'jaktplan', 'kränk', 'spaningsplan'] },
+  { id: 'karnvapen', label: 'Kärnvapen', words: ['kärnvap', 'nuclear', 'nukle', 'iskander', 'oresjnik'] },
+  { id: 'paverkan', label: 'Påverkan och desinformation', words: ['desinform', 'påverkan', 'propaganda', 'narrativ', 'valpåverk', 'influence'] },
+  { id: 'spionage', label: 'Spionage och agenter', words: ['spion', 'spy', 'agent', 'gripen', 'arrest', 'åtal', 'underrättelse'] },
+];
+const AUDIENCES = [['egen', 'Egen läsning'], ['ledning', 'Ledning'], ['grupp', 'Arbetsgrupp']];
+const BRIEF_STEPS = ['Period', 'Fokus', 'Underlag', 'Granska', 'PDF'];
+
+const isoDay = (d) => d.toISOString().slice(0, 10);
+const daysAgo = (n) => isoDay(new Date(Date.now() - n * 86400000));
+function lastWeek() {   // Monday to Sunday before this week
+  const now = new Date();
+  const dow = (now.getUTCDay() + 6) % 7;
+  const sun = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - dow - 1));
+  return [isoDay(new Date(sun.getTime() - 6 * 86400000)), isoDay(sun)];
+}
+const BRIEF_PERIODS = [
+  ['Senaste 7 dagarna', () => [daysAgo(6), daysAgo(0)]],
+  ['Förra veckan', lastWeek],
+  ['Senaste 14 dagarna', () => [daysAgo(13), daysAgo(0)]],
+  ['Senaste 30 dagarna', () => [daysAgo(29), daysAgo(0)]],
+];
+
+// The choices last used, so next week only the period changes (a "mall").
+function briefTemplate() {
+  try { return JSON.parse(localStorage.getItem(BRIEF_KEY)) || {}; } catch { return {}; }
+}
+function saveBriefTemplate(b) {
+  const sec = {};
+  for (const [k, v] of Object.entries(b.sec)) sec[k] = { mode: v.mode, image: v.image, articles: v.articles };
+  try { localStorage.setItem(BRIEF_KEY, JSON.stringify({ audience: b.audience, focus: b.focus, sec, mail: b.mail })); } catch { /* private mode */ }
+}
+
+let briefState = null;
+function newBrief() {
+  const t = briefTemplate();
+  const [from, to] = BRIEF_PERIODS[0][1]();
+  const sec = {};
+  for (const s of BRIEF_SECTIONS) {
+    const saved = (t.sec || {})[s.key] || {};
+    sec[s.key] = { mode: saved.mode || BRIEF_DEFAULT_MODE[s.key], image: saved.image ?? !!s.image, articles: saved.articles ?? true };
+  }
+  return {
+    step: 0, from, to, audience: t.audience || 'egen', focus: Array.isArray(t.focus) ? t.focus.slice(0, 3) : [],
+    question: '', title: '', mail: !!t.mail, sec, picked: {}, source: null, sourceKey: '', secIdx: 0, created: null, error: '',
+  };
+}
+
+function itemFocus(it, b) {
+  const hay = `${it.title} ${it.text} ${(it.tags || []).join(' ')} ${(it.places || []).join(' ')}`.toLowerCase();
+  const cc = new Set(it.countries || []);
+  let score = 0;
+  for (const id of b.focus) {
+    const a = FOCUS_AREAS.find((x) => x.id === id);
+    if (!a) continue;
+    if (a.words.some((w) => hay.includes(w))) score += 2;
+    else if ((a.cc || []).some((c) => cc.has(c))) score += 1;
+  }
+  for (const w of (b.question.toLowerCase().match(/[a-zåäö]{6,}/g) || [])) if (hay.includes(w.slice(0, 6))) score += 1;
+  return score;
+}
+
+function briefItems(b, key) {
+  const list = ((b.source && b.source.sections[key]) || []).map((it) => ({ it, f: itemFocus(it, b) }));
+  if (key === 'index' || key === 'strikes') return list.sort((x, y) => (x.it.date < y.it.date ? -1 : 1));
+  return list.sort((x, y) => y.f - x.f || (y.it.score || 0) - (x.it.score || 0) || (x.it.date < y.it.date ? 1 : -1));
+}
+
+function preselect(b) {
+  b.picked = {};
+  for (const s of BRIEF_SECTIONS) {
+    const list = briefItems(b, s.key);
+    const n = Math.max(s.pick, list.filter((x) => x.f >= 2).length > s.pick && s.pick ? Math.min(s.pick + 2, list.length) : s.pick);
+    b.picked[s.key] = new Set(list.slice(0, n || (b.sec[s.key].mode !== 'ut' ? 3 : 0)).map((x) => x.it.id));
+  }
+}
+
+async function viewBrief() {
+  const head = h('header', { class: 'page-head' }, h('div', null,
+    h('div', { class: 'kicker amber' }, 'Riktad underrättelseorientering'),
+    h('h1', { class: 'title-l' }, 'Veckoorientering')));
+  if (isGuest() || !store.me || !store.me.email) {
+    return frag(backLink('#/', 'Idag'), head,
+      h('p', { class: 'hint' }, 'Välj period, fokus och vad som ska med, och få en PDF på högst tre sidor med källor och länkar.'),
+      emptyState('Veckoorienteringen kräver ett konto, eftersom den skrivs med en språkmodell och kan mailas.',
+        h('a', { class: 'btn primary', href: '/login' }, 'Logga in')));
+  }
+  if (!briefState) briefState = newBrief();
+  const box = h('div', { class: 'brief' });
+  const draw = () => {
+    box.replaceChildren(briefStepper(briefState), briefBody(briefState, draw));
+  };
+  draw();
+  return frag(backLink('#/', 'Idag'), head,
+    h('p', { class: 'hint' }, 'Välj period och fokus, gå igenom underlaget avsnitt för avsnitt och välj med knappar vad som ska med. Resultatet blir en PDF på högst tre sidor med numrerade källor och originallänkar, att ladda ner eller få mailad.'),
+    box);
+}
+
+function briefStepper(b) {
+  return h('ol', { class: 'brief-steps', 'aria-label': 'Steg' }, BRIEF_STEPS.map((label, i) =>
+    h('li', { class: i < b.step ? 'done' : i === b.step ? 'on' : null, 'aria-current': i === b.step ? 'step' : null },
+      h('span', { class: 'n' }, String(i + 1)), h('span', { class: 'l' }, label))));
+}
+
+function briefNav(b, draw, { back = true, next, nextLabel, disabled = false }) {
+  const go = (d) => () => { b.step += d; b.error = ''; draw(); window.scrollTo(0, 0); };
+  return h('div', { class: 'brief-nav' },
+    back ? h('button', { class: 'btn', type: 'button', onclick: go(-1) }, 'Tillbaka') : h('span'),
+    h('button', { class: 'btn primary', type: 'button', disabled, onclick: next || go(1) }, nextLabel || 'Nästa'));
+}
+
+function briefBody(b, draw) {
+  if (b.step === 0) return briefPeriod(b, draw);
+  if (b.step === 1) return briefFocus(b, draw);
+  if (b.step === 2) return briefSectionsStep(b, draw);
+  if (b.step === 3) return briefReview(b, draw);
+  return briefResult(b, draw);
+}
+
+function briefPeriod(b, draw) {
+  const dateInput = (key, label) => h('label', { class: 'field' }, h('span', null, label),
+    h('input', { type: 'date', value: b[key], max: daysAgo(0), onchange: (e) => { b[key] = e.target.value; draw(); } }));
+  const span = Math.round((Date.parse(b.to) - Date.parse(b.from)) / 86400000) + 1;
+  const bad = !b.from || !b.to || span < 1 || span > 31;
+  const past = h('div', { class: 'brief-past' });
+  listBriefs().then((rows) => {
+    if (!rows.length) return;
+    past.replaceChildren(h('h2', { class: 'title-m' }, 'Tidigare orienteringar'),
+      h('div', { class: 'card list' }, rows.map((r) => briefRow(r))));
+  }).catch(() => {});
+  return frag(
+    h('section', { class: 'card card-pad brief-card' },
+      h('h2', { class: 'title-m' }, '1. Period och mottagare'),
+      h('div', { class: 'chips' }, BRIEF_PERIODS.map(([label, fn]) => {
+        const [f, t] = fn();
+        return h('button', { type: 'button', class: 'chip big', 'aria-pressed': String(b.from === f && b.to === t), onclick: () => { b.from = f; b.to = t; draw(); } }, label);
+      })),
+      h('div', { class: 'brief-dates' }, dateInput('from', 'Från'), dateInput('to', 'Till')),
+      bad ? h('p', { class: 'notice err' }, 'Välj en period på 1 till 31 dagar.') : h('p', { class: 'hint' }, `${span} ${span === 1 ? 'dag' : 'dagar'}.`),
+      h('div', { class: 'field' }, h('span', null, 'Till vem'),
+        h('div', { class: 'seg' }, AUDIENCES.map(([id, label]) => h('button', { type: 'button', 'aria-pressed': String(b.audience === id), onclick: () => { b.audience = id; draw(); } }, label)))),
+      h('p', { class: 'hint' }, b.audience === 'ledning' ? 'Kortare, slutsatser först, bara det som påverkar beslut.' : b.audience === 'grupp' ? 'Något mer detalj om händelser och indikatorer.' : 'Fullständig men kort.')),
+    b.error ? h('p', { class: 'notice err' }, b.error) : null,
+    briefNav(b, draw, {
+      back: false, disabled: bad, nextLabel: 'Nästa: fokus',
+      next: async (e) => {
+        const key = `${b.from}:${b.to}`;
+        if (b.sourceKey !== key) {
+          e.target.disabled = true;
+          e.target.textContent = 'Hämtar underlaget…';
+          try {
+            b.source = await briefSource(b.from, b.to);
+            b.sourceKey = key;
+            b.secIdx = 0;
+            b.picked = {};
+          } catch (err) {
+            b.error = err instanceof HttpError && err.status === 400 ? 'Perioden gick inte att läsa. Välj 1 till 31 dagar.' : 'Underlaget kunde inte hämtas. Försök igen om en stund.';
+            draw();
+            return;
+          }
+        }
+        b.step = 1; b.error = ''; draw(); window.scrollTo(0, 0);
+      },
+    }),
+    past);
+}
+
+function briefFocus(b, draw) {
+  const toggle = (id) => () => {
+    const i = b.focus.indexOf(id);
+    if (i >= 0) b.focus.splice(i, 1); else if (b.focus.length < 3) b.focus.push(id);
+    draw();
+  };
+  return frag(
+    h('section', { class: 'card card-pad brief-card' },
+      h('h2', { class: 'title-m' }, '2. Fokus och fråga'),
+      h('p', { class: 'hint' }, 'Välj upp till tre områden. Det som rör dem hamnar först i varje avsnitt och får mest plats i PDF:en.'),
+      h('div', { class: 'chips' }, FOCUS_AREAS.map((a) => h('button', {
+        type: 'button', class: 'chip big', 'aria-pressed': String(b.focus.includes(a.id)),
+        disabled: !b.focus.includes(a.id) && b.focus.length >= 3, onclick: toggle(a.id),
+      }, a.label))),
+      h('label', { class: 'field' }, h('span', null, 'Frågan orienteringen ska svara på (valfritt)'),
+        h('textarea', { rows: '2', maxlength: '400', placeholder: 'Till exempel: Hur påverkar läget i Östersjön Sveriges säkerhet?', oninput: (e) => { b.question = e.target.value; } }, b.question)),
+      h('label', { class: 'field' }, h('span', null, 'Egen rubrik (valfritt, annars skriver modellen en)'),
+        h('input', { type: 'text', maxlength: '140', value: b.title, oninput: (e) => { b.title = e.target.value; } }))),
+    briefNav(b, draw, { nextLabel: 'Nästa: underlaget', next: () => { preselect(b); b.secIdx = 0; b.step = 2; draw(); window.scrollTo(0, 0); } }));
+}
+
+function briefSectionsStep(b, draw) {
+  const secs = BRIEF_SECTIONS;
+  const s = secs[b.secIdx];
+  const st = b.sec[s.key];
+  const list = briefItems(b, s.key);
+  const picked = b.picked[s.key] || (b.picked[s.key] = new Set());
+  const chosenTotal = secs.reduce((n, x) => n + (b.sec[x.key].mode !== 'ut' ? (b.picked[x.key] || new Set()).size : 0), 0);
+  const setMode = (m) => () => { st.mode = m; if (m !== 'ut' && !picked.size) for (const x of list.slice(0, Math.min(3, list.length))) picked.add(x.it.id); draw(); };
+  const togglePick = (id) => () => { if (picked.has(id)) picked.delete(id); else picked.add(id); draw(); };
+  const move = (d) => () => {
+    const n = b.secIdx + d;
+    if (n < 0) { b.step = 1; } else if (n >= secs.length) { b.step = 3; } else b.secIdx = n;
+    draw(); window.scrollTo(0, 0);
+  };
+  const off = st.mode === 'ut';
+  const extra = s.key === 'incidents' && b.source.incidents_before != null ? ` · ${b.source.incidents_before} perioden innan` : '';
+  return frag(
+    h('div', { class: 'brief-progress' },
+      h('span', null, `Avsnitt ${b.secIdx + 1} av ${secs.length}`),
+      h('span', null, h('b', null, String(chosenTotal)), ' poster valda')),
+    h('div', { class: 'brief-dots', 'aria-hidden': 'true' }, secs.map((x, i) => h('span', {
+      class: `${i === b.secIdx ? 'on' : ''} ${b.sec[x.key].mode === 'ut' ? 'off' : b.sec[x.key].mode === 'fokus' ? 'fok' : ''}`,
+    }))),
+    h('section', { class: 'card card-pad brief-card' },
+      h('div', { class: 'kicker' }, `Sida ${s.page} i PDF:en`),
+      h('h2', { class: 'title-m' }, s.label),
+      h('p', { class: 'hint' }, `${s.hint} ${list.length} ${list.length === 1 ? 'post' : 'poster'} under perioden${extra}.`),
+      h('div', { class: 'seg', role: 'group', 'aria-label': 'Hela avsnittet' },
+        [['med', 'Med'], ['fokus', 'Fokus'], ['ut', 'Utelämna']].map(([m, label]) => h('button', {
+          type: 'button', 'aria-pressed': String(st.mode === m), class: m === 'fokus' ? 'seg-fokus' : null, onclick: setMode(m), disabled: !list.length && m !== 'ut',
+        }, label))),
+      h('p', { class: 'hint' }, off ? 'Avsnittet tas inte med.' : st.mode === 'fokus' ? 'Fokus: avsnittet kommer först på sin sida, med text till varje post.' : 'Med: posterna tas med som rubriker med källa.'),
+      !off ? h('div', { class: 'chips' },
+        s.image ? h('button', { type: 'button', class: 'chip big', 'aria-pressed': String(st.image), onclick: () => { st.image = !st.image; draw(); } }, `Bild: ${s.image.toLowerCase()}`) : null,
+        list.some((x) => (x.it.refs || []).length > 1) ? h('button', { type: 'button', class: 'chip big', 'aria-pressed': String(st.articles), onclick: () => { st.articles = !st.articles; draw(); } },
+          st.articles ? 'Artiklar: alla originallänkar' : 'Artiklar: en länk per post') : null) : null,
+      !off && list.some((x) => (x.it.refs || []).length) ? h('p', { class: 'hint' }, 'Originalartiklarna kommer alltid med som numrerade källor med länk; minst en per post.') : null),
+    !off && list.length ? h('section', { class: 'card brief-items' },
+      h('div', { class: 'brief-items-head' },
+        h('span', null, `${picked.size} av ${list.length} valda`),
+        h('span', { class: 'btn-row' },
+          h('button', { class: 'linkbtn', type: 'button', onclick: () => { for (const x of list) picked.add(x.it.id); draw(); } }, 'Alla'),
+          h('button', { class: 'linkbtn', type: 'button', onclick: () => { picked.clear(); draw(); } }, 'Inga'))),
+      list.slice(0, 60).map(({ it, f }) => {
+        const on = picked.has(it.id);
+        const nref = (it.refs || []).filter((r) => r.url).length;
+        return h('button', { type: 'button', class: 'brief-item', role: 'checkbox', 'aria-checked': String(on), onclick: togglePick(it.id) },
+          h('span', { class: `chk${on ? ' on' : ''}`, 'aria-hidden': 'true' }, on ? '✓' : ''),
+          h('span', { class: 'row-main' },
+            h('span', { class: 'row-title' }, it.title),
+            h('span', { class: 'row-sub' }, [dateShort(it.date), f >= 2 ? 'fokus' : null, nref ? `${nref} ${nref === 1 ? 'källa' : 'källor'}` : (s.key === 'updates' && (it.refs || []).length ? 'redaktioner utan länk' : null)].filter(Boolean).join(' · '))));
+      })) : null,
+    !list.length ? h('p', { class: 'hint' }, 'Inget i det här avsnittet under perioden.') : null,
+    h('div', { class: 'brief-nav' },
+      h('button', { class: 'btn', type: 'button', onclick: move(-1) }, 'Tillbaka'),
+      h('button', { class: 'btn primary', type: 'button', onclick: move(1) }, b.secIdx + 1 < secs.length ? `Nästa: ${secs[b.secIdx + 1].label}` : 'Nästa: granska')));
+}
+
+function briefSpec(b) {
+  const sections = {};
+  for (const s of BRIEF_SECTIONS) {
+    const st = b.sec[s.key];
+    if (st.mode === 'ut') continue;
+    const picked = b.picked[s.key] || new Set();
+    const items = briefItems(b, s.key).filter((x) => picked.has(x.it.id)).slice(0, 40).map(({ it, f }) => ({ ...it, focus: f >= 2 }));
+    if (items.length) sections[s.key] = { mode: st.mode, image: !!(s.image && st.image), articles: st.articles, items };
+  }
+  const focus = b.focus.map((id) => (FOCUS_AREAS.find((a) => a.id === id) || {}).label).filter(Boolean);
+  return {
+    from: b.from, to: b.to, audience: b.audience, title: b.title.trim(), question: b.question.trim(), focus, mail: b.mail, sections,
+    courses_changed: (b.source && b.source.courses_changed) || '', incidents_before: b.source ? b.source.incidents_before : null,
+  };
+}
+
+function briefReview(b, draw) {
+  const spec = briefSpec(b);
+  const secs = BRIEF_SECTIONS.filter((s) => spec.sections[s.key]);
+  const count = (k) => spec.sections[k].items.length;
+  const refs = new Set();
+  for (const s of Object.values(spec.sections)) for (const it of s.items) for (const r of (it.refs || []).slice(0, s.articles ? 3 : 1)) refs.add(r.url || r.outlet);
+  const p2 = secs.filter((s) => s.page === 2).sort((x, y) => (b.sec[x.key].mode === 'fokus' ? 0 : 1) - (b.sec[y.key].mode === 'fokus' ? 0 : 1));
+  const p2items = p2.reduce((n, s) => n + count(s.key), 0);
+  const tight = p2items > 22;
+  const page = (n, title, rows) => h('div', { class: 'brief-page' },
+    h('div', { class: 'kicker' }, `Sida ${n}`), h('h3', null, title), h('ul', null, rows.filter(Boolean).map((r) => h('li', null, r))));
+  const none = !secs.length;
+  return frag(
+    h('section', { class: 'card card-pad brief-card' },
+      h('h2', { class: 'title-m' }, '4. Granska'),
+      h('p', { class: 'hint' }, `${dateShort(b.from)} – ${dateShort(b.to)} · ${AUDIENCES.find((a) => a[0] === b.audience)[1]}${spec.focus.length ? ` · Fokus: ${spec.focus.join(', ')}` : ''}`),
+      h('div', { class: 'brief-pages' },
+        page(1, 'Läget i korthet', [
+          'Slutsatsen först, i två eller tre meningar',
+          spec.sections.index ? `Hotindex med ${spec.sections.index.image ? 'diagram' : 'siffror'} för perioden` : null,
+          'Tre huvudbedömningar med sannolikhetsord och källor',
+          'Vad vi vet och vad vi inte vet',
+          'Kommande vecka']),
+        page(2, 'Utvecklingen', p2.length ? p2.map((s) => `${s.label}${b.sec[s.key].mode === 'fokus' ? ' (fokus)' : ''}: ${count(s.key)} ${count(s.key) === 1 ? 'post' : 'poster'}${spec.sections[s.key].image ? ', med bild' : ''}`) : ['Inga avsnitt valda']),
+        page(3, 'Framåt och källor', [
+          spec.sections.courses ? `Handlingsalternativ: ${count('courses')}` : null,
+          'Indikatorer att bevaka',
+          `Källor: omkring ${refs.size} originalartiklar med länk, numrerade [1], [2] …`,
+          'Metod och märkning: öppna källor, AI-sammanställd'])),
+      tight ? h('p', { class: 'notice' }, `Du har valt ${p2items} poster till sida 2. Får inte allt plats kortas texterna först och sedan antalet poster, fokus behålls längst. Resten nämns som "fler i appen".`) : null,
+      h('label', { class: 'brief-check' },
+        h('input', { type: 'checkbox', checked: b.mail, onchange: (e) => { b.mail = e.target.checked; } }),
+        h('span', null, `Maila PDF:en till mig (${store.me.email})`))),
+    none ? h('p', { class: 'notice err' }, 'Inget är valt. Gå tillbaka och välj minst ett avsnitt.') : null,
+    b.error ? h('p', { class: 'notice err' }, b.error) : null,
+    h('div', { class: 'brief-nav' },
+      h('button', { class: 'btn', type: 'button', onclick: () => { b.step = 2; b.secIdx = BRIEF_SECTIONS.length - 1; draw(); } }, 'Tillbaka'),
+      h('button', {
+        class: 'btn primary', type: 'button', disabled: none, onclick: async (e) => {
+          e.target.disabled = true;
+          e.target.textContent = 'Skickar…';
+          try {
+            const r = await createBrief(briefSpec(b));
+            saveBriefTemplate(b);
+            b.created = { id: r.id, status: r.status || 'queued' };
+            b.step = 4; b.error = '';
+          } catch (err) {
+            b.error = err instanceof HttpError && (err.status === 429 || err.status === 400 || err.status === 413) ? err.message
+              : 'Orienteringen kunde inte startas. Försök igen om en stund.';
+          }
+          draw(); window.scrollTo(0, 0);
+        },
+      }, 'Skapa PDF')));
+}
+
+function briefPdfUrl(id) { return `/api/brief/${encodeURIComponent(id)}/pdf`; }
+
+function briefRow(r) {
+  const label = r.title || 'Veckoorientering';
+  const sub = `${dateShort(r.period_from)} – ${dateShort(r.period_to)} · ${r.status === 'done' ? `${r.pages || 3} sidor${r.mailed_at ? ' · mailad' : ''}` : r.status === 'failed' ? 'misslyckades' : 'skrivs…'}`;
+  const main = h('span', { class: 'row-main' }, h('span', { class: 'row-title' }, label), h('span', { class: 'row-sub' }, sub));
+  return r.status === 'done'
+    ? h('a', { class: 'row', href: briefPdfUrl(r.id), target: '_blank', rel: 'noopener' }, main, h('span', { class: 'nbadge' }, 'PDF'))
+    : h('div', { class: 'row' }, main);
+}
+
+function briefResult(b, draw) {
+  const c = b.created || {};
+  const box = h('section', { class: 'card card-pad brief-card' });
+  const paint = () => {
+    const done = c.status === 'done';
+    const failed = c.status === 'failed';
+    box.replaceChildren(...[
+      h('h2', { class: 'title-m' }, done ? '5. Klar' : failed ? 'Det gick inte' : '5. Sammanställer'),
+      done ? h('p', null, h('b', null, c.title || 'Veckoorientering'), ` · ${c.pages || 3} sidor`) : null,
+      !done && !failed ? h('p', { class: 'hint brief-wait' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }),
+        'Modellen skriver slutsatsen och PDF:en sätts ihop. Det tar oftast två till fyra minuter. Du kan lämna sidan; orienteringen sparas under Tidigare orienteringar.') : null,
+      failed ? h('p', { class: 'notice err' }, c.error || 'Sammanställningen misslyckades.') : null,
+      done && c.error ? h('p', { class: 'notice err' }, c.error) : null,
+      done && c.mailed_at ? h('p', { class: 'notice' }, `Mailad till ${store.me.email}.`) : null,
+      done ? h('div', { class: 'btn-row' },
+        h('a', { class: 'btn primary', href: briefPdfUrl(c.id), target: '_blank', rel: 'noopener' }, 'Öppna PDF'),
+        h('a', { class: 'btn', href: briefPdfUrl(c.id), download: `Hotmonitor-veckoorientering-${b.from}-${b.to}.pdf` }, 'Ladda ner')) : null,
+      h('div', { class: 'btn-row' },
+        h('button', { class: 'btn', type: 'button', onclick: () => { b.step = 3; draw(); } }, 'Ändra valen'),
+        h('button', { class: 'btn', type: 'button', onclick: () => { briefState = newBrief(); briefState.from = b.from; briefState.to = b.to; draw(); } }, 'Ny orientering')),
+    ].filter(Boolean));
+  };
+  paint();
+  const poll = async () => {
+    if (!box.isConnected || !b.created || b.created.id !== c.id) return;
+    try {
+      Object.assign(c, await getBrief(c.id));
+    } catch { /* try again */ }
+    paint();
+    if (c.status === 'queued' || c.status === 'running') setTimeout(poll, 6000);
+  };
+  if (c.status !== 'done' && c.status !== 'failed') setTimeout(poll, 4000);
+  return box;
 }
 
 // ---------------------------------------------------------------- authorities (Version 3.10)
@@ -5314,6 +5706,12 @@ function runsSection(runs) {
 // What has changed, newest first. Added to by hand with each change worth
 // telling the admins about.
 const RELEASE_NOTES = [
+  ['2026-12-03', 'Veckoorientering som PDF', [
+    'Ny sida under Mer: en riktad underrättelseorientering för en period på 1 till 31 dagar, till dig själv, ledningen eller en arbetsgrupp.',
+    'Välj upp till tre fokusområden och en fråga. Gå sedan igenom avsnitten ett i taget och välj med knappar Med, Fokus eller Utelämna, om bild ska med och vilka poster.',
+    'PDF:en har högst tre sidor: slutsatsen först och tre huvudbedömningar med sannolikhetsord, utvecklingen med karta och diagram, och framåt med indikatorer. Originalartiklarna står som numrerade källor med länk.',
+    'Ladda ner PDF:en eller få den mailad. Valen sparas, så nästa vecka behöver du bara byta period.',
+  ]],
   ['2026-12-02', 'Ingen rysk Wikipedia i styrkedatan', [
     'Ryska Wikipedia används inte längre. 99 baser där den var enda källan visar bara namn och position tills en annan källa finns; 175 förband med bara ryskt underlag är borttagna.',
     'Veckoläsningen läser engelska, ukrainska, polska, tyska, franska och svenska Wikipedia, och ryska Wikipedia är spärrad som källa överallt.',

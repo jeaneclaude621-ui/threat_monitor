@@ -57,6 +57,7 @@ jobs:
           node scripts/launch_test.mjs
           node scripts/push_test.mjs
           node scripts/retry_test.mjs
+          node scripts/brief_test.mjs
           node scripts/bundle_migrations.mjs --check
           node --no-warnings scripts/migrate_test.mjs
       - name: Install wrangler

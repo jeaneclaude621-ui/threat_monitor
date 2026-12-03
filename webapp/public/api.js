@@ -527,3 +527,18 @@ function sendJSON(method, path, body) {
 }
 
 window.addEventListener('online', () => flushReads());
+
+// ---------------------------------------------------------------- the weekly brief (Version 3.59)
+// Not cached: the period's material, a brief being written, and the list.
+export function briefSource(from, to) {
+  return getJSON(`/api/brief/source?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+}
+export function listBriefs() { return getJSON('/api/brief'); }
+export function getBrief(id) { return getJSON(`/api/brief/${encodeURIComponent(id)}`); }
+export function createBrief(body) {
+  return getJSON('/api/brief', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(body),
+  });
+}

@@ -415,7 +415,8 @@ async function dispatch(req, path, method, who) {
   // Version 3.59: the weekly brief (src/brief.js). Accounts only: it costs a
   // model call and may send mail.
   if (path === '/api/brief' || path.startsWith('/api/brief/')) {
-    requireUser(who);
+    // The job's --check reads the period too (GitHub Actions, the service token).
+    if (!(path === '/api/brief/source' && who && who.kind === 'machine')) requireUser(who);
     return routeBrief(req, path, method, who).catch(briefHttp);
   }
 

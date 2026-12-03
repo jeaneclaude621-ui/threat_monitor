@@ -724,7 +724,34 @@ def run(brief_id: str) -> int:
         return 1
 
 
+DEFAULT_MODES = {   # the app's own defaults (webapp/public/app.js, viewBrief)
+    "index": ("med", True), "events": ("fokus", True), "incidents": ("med", True), "forces": ("med", True),
+    "strikes": ("med", True), "authorities": ("med", False), "courses": ("med", False),
+}
+
+
+def check(period: str, out: Path) -> int:
+    """A test brief from the app's data, the default choices, nothing sent."""
+    frm, _, to = period.partition(":")
+    src = _call("GET", f"/api/brief/source?from={frm}&to={to}")
+    counts = {k: len(v) for k, v in src["sections"].items() if isinstance(v, list)}
+    print(f"  Source {frm} - {to}: {src.get('reports')} reports; {counts}")
+    spec = {"from": frm, "to": to, "audience": "egen", "title": "", "question": "", "focus": [], "mail": False,
+            "courses_changed": src.get("courses_changed") or "", "incidents_before": src.get("incidents_before"), "sections": {}}
+    for key, (mode, image) in DEFAULT_MODES.items():
+        items = src["sections"].get(key) or []
+        if items:
+            spec["sections"][key] = {"mode": mode, "image": image, "articles": True, "items": items[:40]}
+    with tempfile.TemporaryDirectory() as tmp:
+        pdf, pages, title, _ = build(spec, Path(tmp))
+    out.write_bytes(pdf)
+    print(f"  {out}: {pages} pages, {len(pdf) // 1024} kB, {title}")
+    return 0 if pages <= MAX_PAGES else 1
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--check"]:
+        sys.exit(check(sys.argv[2], Path(sys.argv[3] if len(sys.argv) > 3 else "brief_check.pdf")))
     if sys.argv[1:2] == ["--sample"]:
         spec = json.loads((ROOT / "tests" / "fixtures" / "brief_sample.json").read_text())
         out = Path(sys.argv[2] if len(sys.argv) > 2 else "brief_sample.pdf")

@@ -1,0 +1,82 @@
+# The weekly brief, "Veckoorientering" (Version 3.59; webapp/CONTRACT.md).
+# The Worker starts this with the id of a brief someone made in the app
+# (POST /api/brief); src/brief.py writes it with one model call, prints three
+# A4 pages to PDF with the runner's Chrome, sends the PDF back to the app and
+# mails it when asked. Its own workflow, so it never waits behind the morning
+# run (scheduled-jobs.yml holds the run state for up to 90 minutes).
+#
+# `check` (FROM:TO, e.g. 2026-11-26:2026-12-02): a test brief from the app's
+# data for that period, with the app's default choices, kept as this run's
+# artifact; nothing is saved in the app and nothing is mailed.
+name: Weekly brief
+
+on:
+  workflow_dispatch:
+    inputs:
+      brief_id:
+        description: The brief's id (set by the Worker)
+        type: string
+        default: ""
+      check:
+        description: "Test: FROM:TO, a brief from that period kept as an artifact, nothing sent"
+        type: string
+        default: ""
+      model:
+        description: "Test only: use the model (true) or not"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brief-${{ inputs.brief_id || inputs.check }}
+  cancel-in-progress: false
+
+jobs:
+  brief:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: python -m pip install --quiet -r requirements.txt
+
+      - name: Write the brief
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          BRIEF_MODEL: ${{ vars.BRIEF_MODEL }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          HOTMONITOR_URL: ${{ secrets.HOTMONITOR_URL }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          BRIEF_ID: ${{ inputs.brief_id }}
+          BRIEF_CHECK: ${{ inputs.check }}
+          BRIEF_CHECK_MODEL: ${{ inputs.model }}
+        run: |
+          if [ -n "$BRIEF_CHECK" ]; then
+            [ "$BRIEF_CHECK_MODEL" = "true" ] || export BRIEF_NO_MODEL=1
+            python src/brief.py --check "$BRIEF_CHECK" brief_check.pdf
+          else
+            python src/brief.py "$BRIEF_ID"
+          fi
+
+      - name: Keep the test brief
+        if: inputs.check != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: brief-check-${{ github.run_id }}
+          path: brief_check.pdf
+          if-no-files-found: ignore
+          retention-days: 7

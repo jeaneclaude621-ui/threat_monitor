@@ -17,6 +17,8 @@ export const AREAS = [
 ];
 
 export const FEATURES = [
+  { id: 'veckoorientering', area: 'app', title: 'Veckoorientering som PDF', href: '#/veckorapport', added: '2026-12-03',
+    desc: 'Under Mer: välj period och mottagare, upp till tre fokusområden och en fråga, gå igenom avsnitten ett i taget och välj med knappar Med, Fokus eller Utelämna, bild och vilka poster som ska med. Resultatet blir en PDF på högst tre sidor: slutsatsen och huvudbedömningar med sannolikhetsord, utvecklingen med karta och diagram, framåt med indikatorer, och numrerade källor med originallänkar. Ladda ner eller få den mailad; valen sparas till nästa gång.', keywords: 'veckorapport veckoorientering pdf rapport underrättelse sammanställning mail ladda ner källor' },
   { id: 'ingen-ruwiki', area: 'styrkor', title: 'Ingen rysk Wikipedia i styrkedatan', href: '#/styrkor', added: '2026-12-02',
     desc: 'Styrkekartan bygger inte längre på ryska Wikipedia. 99 baser där den var enda källan visar bara namn och position tills en annan källa finns, och 175 förband med bara ryskt underlag är borttagna. Veckoläsningen läser engelska, ukrainska, polska, tyska, franska och svenska Wikipedia.', keywords: 'källor rysk wikipedia baser förband styrkor tillförlitlighet' },
   { id: 'morgon-03', area: 'idag', title: 'Morgonrapporten kl. 03', href: '#/', added: '2026-12-02',

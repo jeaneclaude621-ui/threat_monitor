@@ -276,6 +276,20 @@ def now():
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
+
+# Version 3.59: the weekly brief, from tests/fixtures/brief_sample.json.
+BRIEFS = {}
+
+
+def brief_source():
+    spec = json.loads((ROOT / "tests" / "fixtures" / "brief_sample.json").read_text())
+    sections = {k: v["items"] for k, v in spec["sections"].items()}
+    for k in ("updates", "assessment", "narratives"):
+        sections.setdefault(k, [])
+    return {"from": spec["from"], "to": spec["to"], "days": 7, "reports": 7, "courses_changed": spec.get("courses_changed", ""),
+            "incidents_before": spec.get("incidents_before"), "sections": sections}
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=str(PUBLIC), **kw)
@@ -338,6 +352,27 @@ class Handler(SimpleHTTPRequestHandler):
             alarm = {"missing_report": MISSING_DATE if ALARM else None,
                      "checked_at": ago(minutes=12) if ALARM else None}
             return self._json(200, {"email": EMAIL, "role": me["role"], "is_owner": EMAIL == OWNER, "alarm": alarm})
+        if path == "/api/brief/source":
+            return self._json(200, brief_source())
+        if path == "/api/brief":
+            return self._json(200, sorted(BRIEFS.values(), key=lambda b: b["created_at"], reverse=True))
+        m = re.match(r"^/api/brief/([0-9a-f-]{36})(/pdf)?$", path)
+        if m and m.group(1) in BRIEFS:
+            b = BRIEFS[m.group(1)]
+            if m.group(2):
+                pdf = (ROOT / "tests" / "fixtures" / "brief_sample.pdf")
+                data = pdf.read_bytes() if pdf.exists() else b"%PDF-1.4\n%mock\n"
+                self.send_response(200)
+                self.send_header("Content-Type", "application/pdf")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return None
+            b["polls"] += 1
+            if b["polls"] >= 2:
+                b.update(status="done", pages=3, title="Östersjön: fler incidenter, oförändrat hotläge", finished_at=now(),
+                         mailed_at=now() if b["mail"] else None)
+            return self._json(200, {k: v for k, v in b.items() if k != "polls"})
         if path == "/api/strikes":
             f = ROOT / "data" / "strikes.json"
             return self._json(200, json.loads(f.read_text()) if f.exists() else None)
@@ -456,6 +491,15 @@ class Handler(SimpleHTTPRequestHandler):
         err = self._gate(path, "POST")
         if err is not None:
             return err
+        if path == "/api/brief":
+            body = self._body() or {}
+            if not any((v or {}).get("mode") in ("med", "fokus") and (v or {}).get("items") for v in (body.get("sections") or {}).values()):
+                return self._json(400, {"error": "Välj minst en post att ta med."})
+            bid = str(uuid.uuid4())
+            BRIEFS[bid] = {"id": bid, "created_at": now(), "period_from": body.get("from"), "period_to": body.get("to"), "title": None,
+                           "status": "queued", "error": None, "mail": bool(body.get("mail")), "mailed_at": None, "pages": None,
+                           "finished_at": None, "polls": 0}
+            return self._json(201, {"id": bid, "status": "queued"})
         if path == "/api/me/device":
             body = self._body() or {}
             if not isinstance(body.get("standalone"), bool) or body.get("platform") not in ("ios", "android", "desktop"):

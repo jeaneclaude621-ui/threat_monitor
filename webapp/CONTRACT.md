@@ -1375,3 +1375,40 @@ Service worker hm-v3.69.
   (Östersjöflottan stays, sourced to English Wikipedia).
 - `forces_survey.WIKI_LANGS` = en, uk, pl, de, fr, sv (never ru); a survey read from ruwiki
   is due again. `forces_db_images` reads English article images only.
+
+## Version 3.59: the weekly brief ("Veckoorientering")
+
+A signed-in person (not a guest) builds a brief of at most three A4 pages for a period of
+1 to 31 days, at `#/veckorapport` (under Mer).
+
+- `GET /api/brief/source?from=&to=` (users; also the service token, for the job's check):
+  the period's material from D1 as one list per section, `{from, to, days, reports,
+  courses_changed, incidents_before, sections: {index, events, updates, assessment, courses,
+  authorities, incidents, forces, strikes, narratives}}`. Each item is
+  `{id, date, title, text, refs: [{outlet, title, url, date}], countries, tags, places, lat,
+  lon, score, ...}`; the report's large parts (operator traces) are not read.
+- `POST /api/brief`: `{from, to, audience: egen|ledning|grupp, title, question, focus: [label],
+  mail, courses_changed, incidents_before, sections: {key: {mode: med|fokus, image, articles,
+  items}}}`. Checked and trimmed (`cleanSpec`: at most 40 items per section, 600 kB), saved in
+  `briefs` (migration 0019, also made at runtime), and `.github/workflows/brief.yml` is
+  dispatched with `brief_id`. At most 5 a day per reader, 15 per admin (429). 201 `{id, status}`.
+- `GET /api/brief`: the person's last 20. `GET /api/brief/<id>`: status
+  (`queued | running | done | failed`; queued or running for more than 25 minutes reads as
+  failed), `title, pages, mailed_at, error`. `GET /api/brief/<id>/pdf`: the PDF (own briefs;
+  admins all).
+- The job (service token): `GET /api/export/brief/<id>` gives the choices and the person's
+  address; `PUT /api/ingest/brief/<id>` takes `{status, error, title, mailed, mail_error}` as
+  JSON, or the PDF itself (`Content-Type: application/pdf`, `X-Pages`, at most 1.9 MB).
+- `src/brief.py`: one model call (`BRIEF_MODEL`, else the third model, then the light one;
+  never the main model's 20 a day) writes the conclusion, three key judgments each with one
+  word from the scale Bekräftat, Mycket sannolikt, Sannolikt, Möjligt, Osannolikt, Mycket
+  osannolikt, what we know and do not know, indicators and the outlook. Without a model the
+  brief is made from the material's own text and says so. Page 1: conclusion, index, judgments.
+  Page 2: map and charts, focus sections first, then the rest as headlines. Page 3: courses of
+  action, indicators, the numbered sources with outlet, title, date and link, and the method.
+  Every included item keeps at least one original article as a reference. Each page has a fixed
+  height; Chrome measures them and a page that runs over is shortened step by step on its own
+  (shorter texts, fewer items, no figure) until all three fit.
+- `brief.yml` with `check: FROM:TO` makes a test brief from the app's data with the default
+  choices and keeps it as the run's artifact; nothing is saved or mailed.
+
