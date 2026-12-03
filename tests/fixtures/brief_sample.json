@@ -1,0 +1,938 @@
+{
+ "from": "2026-11-26",
+ "to": "2026-12-02",
+ "audience": "ledning",
+ "title": "",
+ "question": "Hur påverkar händelserna i Östersjöområdet Sveriges säkerhet?",
+ "focus": [
+  "Östersjön",
+  "Sabotage och infrastruktur"
+ ],
+ "mail": false,
+ "courses_changed": "Litauen och Tyskland har förstärkt trupperna vid Kaliningradgränsen.",
+ "incidents_before": 3,
+ "sections": {
+  "index": {
+   "mode": "med",
+   "image": true,
+   "articles": true,
+   "items": [
+    {
+     "id": "idx-2026-11-26",
+     "date": "2026-11-26",
+     "title": "Hotindex",
+     "text": "Ryssland genomförde omfattande anfall medan Natoländer skärper gränserna.",
+     "value": 6.3,
+     "value_30d": 6.3,
+     "refs": []
+    },
+    {
+     "id": "idx-2026-11-27",
+     "date": "2026-11-27",
+     "title": "Hotindex",
+     "text": "Ryssland genomförde omfattande anfall medan Natoländer skärper gränserna.",
+     "value": 6.5,
+     "value_30d": 6.3,
+     "refs": []
+    },
+    {
+     "id": "idx-2026-11-28",
+     "date": "2026-11-28",
+     "title": "Hotindex",
+     "text": "Ryssland genomförde omfattande anfall medan Natoländer skärper gränserna.",
+     "value": 6.6,
+     "value_30d": 6.3,
+     "refs": []
+    },
+    {
+     "id": "idx-2026-11-29",
+     "date": "2026-11-29",
+     "title": "Hotindex",
+     "text": "Ryssland genomförde omfattande anfall medan Natoländer skärper gränserna.",
+     "value": 6.8,
+     "value_30d": 6.3,
+     "refs": []
+    },
+    {
+     "id": "idx-2026-11-30",
+     "date": "2026-11-30",
+     "title": "Hotindex",
+     "text": "Ryssland genomförde omfattande anfall medan Natoländer skärper gränserna.",
+     "value": 6.9,
+     "value_30d": 6.3,
+     "refs": []
+    },
+    {
+     "id": "idx-2026-12-01",
+     "date": "2026-12-01",
+     "title": "Hotindex",
+     "text": "Ryssland genomförde omfattande anfall medan Natoländer skärper gränserna.",
+     "value": 7.0,
+     "value_30d": 6.3,
+     "refs": []
+    },
+    {
+     "id": "idx-2026-12-02",
+     "date": "2026-12-02",
+     "title": "Hotindex",
+     "text": "Ryssland genomförde omfattande anfall medan Natoländer skärper gränserna.",
+     "value": 7.0,
+     "value_30d": 6.3,
+     "refs": []
+    }
+   ]
+  },
+  "events": {
+   "mode": "fokus",
+   "image": true,
+   "articles": true,
+   "items": [
+    {
+     "id": "2026-11-26-e0",
+     "date": "2026-11-26",
+     "title": "Litauen och Tyskland förstärker truppnärvaro vid Kaliningradgränsen",
+     "text": "Myndigheterna uppger att åtgärden är en reaktion på ett skärpt säkerhetsläge. Flera oberoende källor bekräftar uppgifterna, medan omfattningen ännu är oklar. Myndigheterna uppger att åtgärden är en reaktion på ett skärpt säkerhetsläge. Flera oberoende källor bekräftar uppgifterna, medan omfattningen ännu är oklar. ",
+     "score": 9,
+     "countries": [
+      "LT",
+      "DE"
+     ],
+     "places": [
+      "Kaliningrad border"
+     ],
+     "tags": [
+      "Sabotage"
+     ],
+     "known": [
+      "Myndigheterna har bekräftat händelsen.",
+      "Två oberoende källor rapporterar samma uppgift."
+     ],
+     "unknown": [
+      "Vem som låg bakom är oklart."
+     ],
+     "refs": [
+      {
+       "outlet": "Reuters",
+       "title": "Litauen och Tyskland förstärker truppnärvaro vid Kaliningradgränsen (eng)",
+       "url": "https://www.reuters.com/world/europe/article-0-2026-12-01/",
+       "date": "2026-11-26"
+      },
+      {
+       "outlet": "ERR News",
+       "title": "Report 0",
+       "url": "https://news.err.ee/1600000/report",
+       "date": "2026-11-26"
+      },
+      {
+       "outlet": "Kyiv Independent",
+       "title": "KI 0",
+       "url": "https://kyivindependent.com/story-0/",
+       "date": "2026-11-26"
+      }
+     ],
+     "focus": true
+    },
+    {
+     "id": "2026-11-27-e1",
+     "date": "2026-11-27",
+     "title": "Estland stänger gränsövergångarna mot Ryssland efter sabotagehot",
+     "text": "Myndigheterna uppger att åtgärden är en reaktion på ett skärpt säkerhetsläge. Flera oberoende källor bekräftar uppgifterna, medan omfattningen ännu är oklar. Myndigheterna uppger att åtgärden är en reaktion på ett skärpt säkerhetsläge. Flera oberoende källor bekräftar uppgifterna, medan omfattningen ännu är oklar. ",
+     "score": 8,
+     "countries": [
+      "EE",
+      "RU"
+     ],
+     "places": [
+      "Narva"
+     ],
+     "tags": [
+      "Sabotage"
+     ],
+     "known": [
+      "Myndigheterna har bekräftat händelsen.",
+      "Två oberoende källor rapporterar samma uppgift."
+     ],
+     "unknown": [
+      "Vem som låg bakom är oklart."
+     ],
+     "refs": [
+      {
+       "outlet": "Reuters",
+       "title": "Estland stänger gränsövergångarna mot Ryssland efter sabotagehot (eng)",
+       "url": "https://www.reuters.com/world/europe/article-1-2026-12-02/",
+       "date": "2026-11-27"
+      },
+      {
+       "outlet": "ERR News",
+       "title": "Report 1",
+       "url": "https://news.err.ee/1600001/report",
+       "date": "2026-11-27"
+      },
+      {
+       "outlet": "Kyiv Independent",
+       "title": "KI 1",
+       "url": "https://kyivindependent.com/story-1/",
+       "date": "2026-11-27"
+      }
+     ],
+     "focus": true
+    },
+    {
+     "id": "2026-11-28-e2",
+     "date": "2026-11-28",
+     "title": "Polska jaktplan avvisar ryskt spaningsplan över Östersjön",
+     "text": "Myndigheterna uppger att åtgärden är en reaktion på ett skärpt säkerhetsläge. Flera oberoende källor bekräftar uppgifterna, medan omfattningen ännu är oklar. Myndigheterna uppger att åtgärden är en reaktion på ett skärpt säkerhetsläge. Flera oberoende källor bekräftar uppgifterna, medan omfattningen ännu är oklar. ",
+     "score": 7,
+     "countries": [
+      "PL"
+     ],
+     "places": [
+      "Gdańsk"
+     ],
+     "tags": [
+      "Sabotage"
+     ],
+     "known": [
+      "Myndigheterna har bekräftat händelsen.",
+      "Två oberoende källor rapporterar samma uppgift."
+     ],
+     "unknown": [
+      "Vem som låg bakom är oklart."
+     ],
+     "refs": [
+      {
+       "outlet": "Reuters",
+       "title": "Polska jaktplan avvisar ryskt spaningsplan över Östersjön (eng)",
+       "url": "https://www.reuters.com/world/europe/article-2-2026-12-03/",
+       "date": "2026-11-28"
+      },
+      {
+       "outlet": "ERR News",
+       "title": "Report 2",
+       "url": "https://news.err.ee/1600002/report",
+       "date": "2026-11-28"
+      },
+      {
+       "outlet": "Kyiv Independent",
+       "title": "KI 2",
+       "url": "https://kyivindependent.com/story-2/",
+       "date": "2026-11-28"
+      }
+     ],
+     "focus": true
+    },
+    {
+     "id": "2026-11-29-e3",
+     "date": "2026-11-29",
+     "title": "Tyska åklagare åtalar ryska agenter för attentatsplan mot drönartillverkare",
+     "text": "Myndigheterna uppger att åtgärden är en reaktion på ett skärpt säkerhetsläge. Flera oberoende källor bekräftar uppgifterna, medan omfattningen ännu är oklar. Myndigheterna uppger att åtgärden är en reaktion på ett skärpt säkerhetsläge. Flera oberoende källor bekräftar uppgifterna, medan omfattningen ännu är oklar. ",
+     "score": 6,
+     "countries": [
+      "DE"
+     ],
+     "places": [
+      "Berlin"
+     ],
+     "tags": [
+      "Sabotage"
+     ],
+     "known": [
+      "Myndigheterna har bekräftat händelsen.",
+      "Två oberoende källor rapporterar samma uppgift."
+     ],
+     "unknown": [
+      "Vem som låg bakom är oklart."
+     ],
+     "refs": [
+      {
+       "outlet": "Reuters",
+       "title": "Tyska åklagare åtalar ryska agenter för attentatsplan mot drönartillverkare (eng)",
+       "url": "https://www.reuters.com/world/europe/article-3-2026-12-04/",
+       "date": "2026-11-29"
+      },
+      {
+       "outlet": "ERR News",
+       "title": "Report 3",
+       "url": "https://news.err.ee/1600003/report",
+       "date": "2026-11-29"
+      },
+      {
+       "outlet": "Kyiv Independent",
+       "title": "KI 3",
+       "url": "https://kyivindependent.com/story-3/",
+       "date": "2026-11-29"
+      }
+     ],
+     "focus": true
+    },
+    {
+     "id": "2026-11-30-e4",
+     "date": "2026-11-30",
+     "title": "Kabelskada i Finska viken, fartyg i skuggflottan undersöks",
+     "text": "Myndigheterna uppger att åtgärden är en reaktion på ett skärpt säkerhetsläge. Flera oberoende källor bekräftar uppgifterna, medan omfattningen ännu är oklar. Myndigheterna uppger att åtgärden är en reaktion på ett skärpt säkerhetsläge. Flera oberoende källor bekräftar uppgifterna, medan omfattningen ännu är oklar. ",
+     "score": 5,
+     "countries": [
+      "FI",
+      "EE"
+     ],
+     "places": [
+      "Helsinki"
+     ],
+     "tags": [
+      "Sabotage"
+     ],
+     "known": [
+      "Myndigheterna har bekräftat händelsen.",
+      "Två oberoende källor rapporterar samma uppgift."
+     ],
+     "unknown": [
+      "Vem som låg bakom är oklart."
+     ],
+     "refs": [
+      {
+       "outlet": "Reuters",
+       "title": "Kabelskada i Finska viken, fartyg i skuggflottan undersöks (eng)",
+       "url": "https://www.reuters.com/world/europe/article-4-2026-12-05/",
+       "date": "2026-11-30"
+      },
+      {
+       "outlet": "ERR News",
+       "title": "Report 4",
+       "url": "https://news.err.ee/1600004/report",
+       "date": "2026-11-30"
+      },
+      {
+       "outlet": "Kyiv Independent",
+       "title": "KI 4",
+       "url": "https://kyivindependent.com/story-4/",
+       "date": "2026-11-30"
+      }
+     ],
+     "focus": false
+    },
+    {
+     "id": "2026-12-01-e5",
+     "date": "2026-12-01",
+     "title": "Drönare över hamnen i Rostock under militär lastning",
+     "text": "Myndigheterna uppger att åtgärden är en reaktion på ett skärpt säkerhetsläge. Flera oberoende källor bekräftar uppgifterna, medan omfattningen ännu är oklar. Myndigheterna uppger att åtgärden är en reaktion på ett skärpt säkerhetsläge. Flera oberoende källor bekräftar uppgifterna, medan omfattningen ännu är oklar. ",
+     "score": 9,
+     "countries": [
+      "DE"
+     ],
+     "places": [
+      "Rostock"
+     ],
+     "tags": [
+      "Sabotage"
+     ],
+     "known": [
+      "Myndigheterna har bekräftat händelsen.",
+      "Två oberoende källor rapporterar samma uppgift."
+     ],
+     "unknown": [
+      "Vem som låg bakom är oklart."
+     ],
+     "refs": [
+      {
+       "outlet": "Reuters",
+       "title": "Drönare över hamnen i Rostock under militär lastning (eng)",
+       "url": "https://www.reuters.com/world/europe/article-5-2026-12-06/",
+       "date": "2026-12-01"
+      },
+      {
+       "outlet": "ERR News",
+       "title": "Report 5",
+       "url": "https://news.err.ee/1600005/report",
+       "date": "2026-12-01"
+      },
+      {
+       "outlet": "Kyiv Independent",
+       "title": "KI 5",
+       "url": "https://kyivindependent.com/story-5/",
+       "date": "2026-12-01"
+      }
+     ],
+     "focus": false
+    },
+    {
+     "id": "2026-12-02-e6",
+     "date": "2026-12-02",
+     "title": "Ryskt dagsljusanfall mot Kiev skadar brittiska ambassadörens residens",
+     "text": "Myndigheterna uppger att åtgärden är en reaktion på ett skärpt säkerhetsläge. Flera oberoende källor bekräftar uppgifterna, medan omfattningen ännu är oklar. Myndigheterna uppger att åtgärden är en reaktion på ett skärpt säkerhetsläge. Flera oberoende källor bekräftar uppgifterna, medan omfattningen ännu är oklar. ",
+     "score": 8,
+     "countries": [
+      "UA",
+      "GB"
+     ],
+     "places": [
+      "Kyiv"
+     ],
+     "tags": [
+      "Sabotage"
+     ],
+     "known": [
+      "Myndigheterna har bekräftat händelsen.",
+      "Två oberoende källor rapporterar samma uppgift."
+     ],
+     "unknown": [
+      "Vem som låg bakom är oklart."
+     ],
+     "refs": [
+      {
+       "outlet": "Reuters",
+       "title": "Ryskt dagsljusanfall mot Kiev skadar brittiska ambassadörens residens (eng)",
+       "url": "https://www.reuters.com/world/europe/article-6-2026-12-07/",
+       "date": "2026-12-02"
+      },
+      {
+       "outlet": "ERR News",
+       "title": "Report 6",
+       "url": "https://news.err.ee/1600006/report",
+       "date": "2026-12-02"
+      },
+      {
+       "outlet": "Kyiv Independent",
+       "title": "KI 6",
+       "url": "https://kyivindependent.com/story-6/",
+       "date": "2026-12-02"
+      }
+     ],
+     "focus": false
+    },
+    {
+     "id": "2026-11-26-e7",
+     "date": "2026-11-26",
+     "title": "Nato inleder arktisk övning i Finland",
+     "text": "Myndigheterna uppger att åtgärden är en reaktion på ett skärpt säkerhetsläge. Flera oberoende källor bekräftar uppgifterna, medan omfattningen ännu är oklar. Myndigheterna uppger att åtgärden är en reaktion på ett skärpt säkerhetsläge. Flera oberoende källor bekräftar uppgifterna, medan omfattningen ännu är oklar. ",
+     "score": 7,
+     "countries": [
+      "FI",
+      "NO"
+     ],
+     "places": [
+      "Rovaniemi"
+     ],
+     "tags": [
+      "Sabotage"
+     ],
+     "known": [
+      "Myndigheterna har bekräftat händelsen.",
+      "Två oberoende källor rapporterar samma uppgift."
+     ],
+     "unknown": [
+      "Vem som låg bakom är oklart."
+     ],
+     "refs": [
+      {
+       "outlet": "Reuters",
+       "title": "Nato inleder arktisk övning i Finland (eng)",
+       "url": "https://www.reuters.com/world/europe/article-7-2026-12-08/",
+       "date": "2026-11-26"
+      },
+      {
+       "outlet": "ERR News",
+       "title": "Report 7",
+       "url": "https://news.err.ee/1600007/report",
+       "date": "2026-11-26"
+      },
+      {
+       "outlet": "Kyiv Independent",
+       "title": "KI 7",
+       "url": "https://kyivindependent.com/story-7/",
+       "date": "2026-11-26"
+      }
+     ],
+     "focus": false
+    },
+    {
+     "id": "2026-11-27-e8",
+     "date": "2026-11-27",
+     "title": "Sverige höjer beredskapen på Gotland efter GPS-störningar",
+     "text": "Myndigheterna uppger att åtgärden är en reaktion på ett skärpt säkerhetsläge. Flera oberoende källor bekräftar uppgifterna, medan omfattningen ännu är oklar. Myndigheterna uppger att åtgärden är en reaktion på ett skärpt säkerhetsläge. Flera oberoende källor bekräftar uppgifterna, medan omfattningen ännu är oklar. ",
+     "score": 6,
+     "countries": [
+      "SE"
+     ],
+     "places": [
+      "Visby"
+     ],
+     "tags": [
+      "Sabotage"
+     ],
+     "known": [
+      "Myndigheterna har bekräftat händelsen.",
+      "Två oberoende källor rapporterar samma uppgift."
+     ],
+     "unknown": [
+      "Vem som låg bakom är oklart."
+     ],
+     "refs": [
+      {
+       "outlet": "Reuters",
+       "title": "Sverige höjer beredskapen på Gotland efter GPS-störningar (eng)",
+       "url": "https://www.reuters.com/world/europe/article-8-2026-12-09/",
+       "date": "2026-11-27"
+      },
+      {
+       "outlet": "ERR News",
+       "title": "Report 8",
+       "url": "https://news.err.ee/1600008/report",
+       "date": "2026-11-27"
+      },
+      {
+       "outlet": "Kyiv Independent",
+       "title": "KI 8",
+       "url": "https://kyivindependent.com/story-8/",
+       "date": "2026-11-27"
+      }
+     ],
+     "focus": false
+    },
+    {
+     "id": "2026-11-28-e9",
+     "date": "2026-11-28",
+     "title": "EU skjuter upp beslut om lån till Ukraina",
+     "text": "Myndigheterna uppger att åtgärden är en reaktion på ett skärpt säkerhetsläge. Flera oberoende källor bekräftar uppgifterna, medan omfattningen ännu är oklar. Myndigheterna uppger att åtgärden är en reaktion på ett skärpt säkerhetsläge. Flera oberoende källor bekräftar uppgifterna, medan omfattningen ännu är oklar. ",
+     "score": 5,
+     "countries": [
+      "BE"
+     ],
+     "places": [
+      "Brussels"
+     ],
+     "tags": [
+      "Sabotage"
+     ],
+     "known": [
+      "Myndigheterna har bekräftat händelsen.",
+      "Två oberoende källor rapporterar samma uppgift."
+     ],
+     "unknown": [
+      "Vem som låg bakom är oklart."
+     ],
+     "refs": [
+      {
+       "outlet": "Reuters",
+       "title": "EU skjuter upp beslut om lån till Ukraina (eng)",
+       "url": "https://www.reuters.com/world/europe/article-9-2026-12-01/",
+       "date": "2026-11-28"
+      },
+      {
+       "outlet": "ERR News",
+       "title": "Report 9",
+       "url": "https://news.err.ee/1600009/report",
+       "date": "2026-11-28"
+      },
+      {
+       "outlet": "Kyiv Independent",
+       "title": "KI 9",
+       "url": "https://kyivindependent.com/story-9/",
+       "date": "2026-11-28"
+      }
+     ],
+     "focus": false
+    }
+   ]
+  },
+  "incidents": {
+   "mode": "fokus",
+   "image": true,
+   "articles": true,
+   "items": [
+    {
+     "id": "i0",
+     "date": "2026-11-26",
+     "title": "Incident 0: anlagd brand i lager med koppling till försvarsindustri",
+     "text": "Polisen utreder branden som misstänkt sabotage.",
+     "countries": [
+      "PL"
+     ],
+     "places": [],
+     "lat": 52.2,
+     "lon": 21.0,
+     "tags": [
+      "Sabotage och brand"
+     ],
+     "refs": [
+      {
+       "outlet": "TVP World",
+       "title": "Fire",
+       "url": "https://tvpworld.com/0",
+       "date": "x"
+      }
+     ]
+    },
+    {
+     "id": "i1",
+     "date": "2026-11-27",
+     "title": "Incident 1: anlagd brand i lager med koppling till försvarsindustri",
+     "text": "Polisen utreder branden som misstänkt sabotage.",
+     "countries": [
+      "DE"
+     ],
+     "places": [],
+     "lat": 53.5,
+     "lon": 10.0,
+     "tags": [
+      "Sabotage och brand"
+     ],
+     "refs": [
+      {
+       "outlet": "TVP World",
+       "title": "Fire",
+       "url": "https://tvpworld.com/1",
+       "date": "x"
+      }
+     ]
+    },
+    {
+     "id": "i2",
+     "date": "2026-11-28",
+     "title": "Incident 2: anlagd brand i lager med koppling till försvarsindustri",
+     "text": "Polisen utreder branden som misstänkt sabotage.",
+     "countries": [
+      "FI"
+     ],
+     "places": [],
+     "lat": 60.2,
+     "lon": 24.9,
+     "tags": [
+      "Sabotage och brand"
+     ],
+     "refs": [
+      {
+       "outlet": "TVP World",
+       "title": "Fire",
+       "url": "https://tvpworld.com/2",
+       "date": "x"
+      }
+     ]
+    },
+    {
+     "id": "i3",
+     "date": "2026-11-29",
+     "title": "Incident 3: anlagd brand i lager med koppling till försvarsindustri",
+     "text": "Polisen utreder branden som misstänkt sabotage.",
+     "countries": [
+      "LT"
+     ],
+     "places": [],
+     "lat": 54.7,
+     "lon": 25.3,
+     "tags": [
+      "Sabotage och brand"
+     ],
+     "refs": [
+      {
+       "outlet": "TVP World",
+       "title": "Fire",
+       "url": "https://tvpworld.com/3",
+       "date": "x"
+      }
+     ]
+    },
+    {
+     "id": "i4",
+     "date": "2026-11-30",
+     "title": "Incident 4: anlagd brand i lager med koppling till försvarsindustri",
+     "text": "Polisen utreder branden som misstänkt sabotage.",
+     "countries": [
+      "SE"
+     ],
+     "places": [],
+     "lat": 59.3,
+     "lon": 18.1,
+     "tags": [
+      "Sabotage och brand"
+     ],
+     "refs": [
+      {
+       "outlet": "TVP World",
+       "title": "Fire",
+       "url": "https://tvpworld.com/4",
+       "date": "x"
+      }
+     ]
+    }
+   ]
+  },
+  "forces": {
+   "mode": "med",
+   "image": true,
+   "articles": true,
+   "items": [
+    {
+     "id": "fs1",
+     "date": "2026-12-02",
+     "title": "Chotilovo: anfallen",
+     "text": "Flygbasen uppges ha träffats; ett MiG-31 ska ha skadats.",
+     "lat": 57.65,
+     "lon": 34.1,
+     "countries": [
+      "RU"
+     ],
+     "places": [
+      "Chotilovo"
+     ],
+     "refs": [
+      {
+       "outlet": "MiGFlug",
+       "title": "Ukraine says it hit a MiG-31",
+       "url": "https://migflug.com/afterburner/x",
+       "date": "2026-12-02"
+      }
+     ]
+    }
+   ]
+  },
+  "strikes": {
+   "mode": "med",
+   "image": true,
+   "articles": true,
+   "items": [
+    {
+     "id": "uk-2026-11-26",
+     "date": "2026-11-26",
+     "title": "Natten till 2026-11-26: 120 avfyrade, 98 nedskjutna",
+     "text": "drönare 110/90, robotar 10/8.",
+     "launched": 100,
+     "destroyed": 80,
+     "countries": [
+      "UA"
+     ],
+     "refs": [
+      {
+       "outlet": "Ukrainas flygvapen",
+       "title": "Night report",
+       "url": "https://www.kmu.gov.ua/news/0",
+       "date": "2026-11-26"
+      }
+     ]
+    },
+    {
+     "id": "uk-2026-11-27",
+     "date": "2026-11-27",
+     "title": "Natten till 2026-11-27: 120 avfyrade, 98 nedskjutna",
+     "text": "drönare 110/90, robotar 10/8.",
+     "launched": 113,
+     "destroyed": 90,
+     "countries": [
+      "UA"
+     ],
+     "refs": [
+      {
+       "outlet": "Ukrainas flygvapen",
+       "title": "Night report",
+       "url": "https://www.kmu.gov.ua/news/1",
+       "date": "2026-11-27"
+      }
+     ]
+    },
+    {
+     "id": "uk-2026-11-28",
+     "date": "2026-11-28",
+     "title": "Natten till 2026-11-28: 120 avfyrade, 98 nedskjutna",
+     "text": "drönare 110/90, robotar 10/8.",
+     "launched": 126,
+     "destroyed": 100,
+     "countries": [
+      "UA"
+     ],
+     "refs": [
+      {
+       "outlet": "Ukrainas flygvapen",
+       "title": "Night report",
+       "url": "https://www.kmu.gov.ua/news/2",
+       "date": "2026-11-28"
+      }
+     ]
+    },
+    {
+     "id": "uk-2026-11-29",
+     "date": "2026-11-29",
+     "title": "Natten till 2026-11-29: 120 avfyrade, 98 nedskjutna",
+     "text": "drönare 110/90, robotar 10/8.",
+     "launched": 139,
+     "destroyed": 110,
+     "countries": [
+      "UA"
+     ],
+     "refs": [
+      {
+       "outlet": "Ukrainas flygvapen",
+       "title": "Night report",
+       "url": "https://www.kmu.gov.ua/news/3",
+       "date": "2026-11-29"
+      }
+     ]
+    },
+    {
+     "id": "uk-2026-11-30",
+     "date": "2026-11-30",
+     "title": "Natten till 2026-11-30: 120 avfyrade, 98 nedskjutna",
+     "text": "drönare 110/90, robotar 10/8.",
+     "launched": 152,
+     "destroyed": 120,
+     "countries": [
+      "UA"
+     ],
+     "refs": [
+      {
+       "outlet": "Ukrainas flygvapen",
+       "title": "Night report",
+       "url": "https://www.kmu.gov.ua/news/4",
+       "date": "2026-11-30"
+      }
+     ]
+    },
+    {
+     "id": "uk-2026-12-01",
+     "date": "2026-12-01",
+     "title": "Natten till 2026-12-01: 120 avfyrade, 98 nedskjutna",
+     "text": "drönare 110/90, robotar 10/8.",
+     "launched": 165,
+     "destroyed": 130,
+     "countries": [
+      "UA"
+     ],
+     "refs": [
+      {
+       "outlet": "Ukrainas flygvapen",
+       "title": "Night report",
+       "url": "https://www.kmu.gov.ua/news/5",
+       "date": "2026-12-01"
+      }
+     ]
+    },
+    {
+     "id": "uk-2026-12-02",
+     "date": "2026-12-02",
+     "title": "Natten till 2026-12-02: 120 avfyrade, 98 nedskjutna",
+     "text": "drönare 110/90, robotar 10/8.",
+     "launched": 178,
+     "destroyed": 140,
+     "countries": [
+      "UA"
+     ],
+     "refs": [
+      {
+       "outlet": "Ukrainas flygvapen",
+       "title": "Night report",
+       "url": "https://www.kmu.gov.ua/news/6",
+       "date": "2026-12-02"
+      }
+     ]
+    }
+   ]
+  },
+  "authorities": {
+   "mode": "med",
+   "image": false,
+   "articles": true,
+   "items": [
+    {
+     "id": "m0",
+     "date": "2026-11-28",
+     "title": "Försvarsmakten: ny rapport 0 om stödet till Ukraina",
+     "text": "",
+     "tags": [
+      "Sverige"
+     ],
+     "refs": [
+      {
+       "outlet": "Försvarsmakten",
+       "title": "Rapport",
+       "url": "https://www.forsvarsmakten.se/aktuellt/0",
+       "date": "2026-11-28"
+      }
+     ]
+    },
+    {
+     "id": "m1",
+     "date": "2026-11-29",
+     "title": "Försvarsmakten: ny rapport 1 om stödet till Ukraina",
+     "text": "",
+     "tags": [
+      "Sverige"
+     ],
+     "refs": [
+      {
+       "outlet": "Försvarsmakten",
+       "title": "Rapport",
+       "url": "https://www.forsvarsmakten.se/aktuellt/1",
+       "date": "2026-11-29"
+      }
+     ]
+    },
+    {
+     "id": "m2",
+     "date": "2026-11-30",
+     "title": "Försvarsmakten: ny rapport 2 om stödet till Ukraina",
+     "text": "",
+     "tags": [
+      "Sverige"
+     ],
+     "refs": [
+      {
+       "outlet": "Försvarsmakten",
+       "title": "Rapport",
+       "url": "https://www.forsvarsmakten.se/aktuellt/2",
+       "date": "2026-11-30"
+      }
+     ]
+    },
+    {
+     "id": "m3",
+     "date": "2026-12-01",
+     "title": "Försvarsmakten: ny rapport 3 om stödet till Ukraina",
+     "text": "",
+     "tags": [
+      "Sverige"
+     ],
+     "refs": [
+      {
+       "outlet": "Försvarsmakten",
+       "title": "Rapport",
+       "url": "https://www.forsvarsmakten.se/aktuellt/3",
+       "date": "2026-12-01"
+      }
+     ]
+    }
+   ]
+  },
+  "courses": {
+   "mode": "med",
+   "image": false,
+   "articles": true,
+   "items": [
+    {
+     "id": "ha-troligast",
+     "date": "2026-12-02",
+     "title": "Troligast: Fortsatt påtryckning under tröskeln",
+     "likelihood": "hög",
+     "text": "Ryska hybridoperationer fortsätter att pröva europeisk säkerhet.",
+     "signs": [
+      {
+       "text": "Fler sabotage per vecka",
+       "status": "observerat"
+      },
+      {
+       "text": "Drönare över Moldavien",
+       "status": "inte observerat"
+      }
+     ],
+     "refs": []
+    },
+    {
+     "id": "ha-farligast",
+     "date": "2026-12-02",
+     "title": "Farligast: Militär incident mot Natoland",
+     "likelihood": "låg",
+     "text": "En direkt konfrontation bedöms osannolik på kort sikt.",
+     "signs": [],
+     "refs": []
+    }
+   ]
+  }
+ }
+}

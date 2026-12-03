@@ -214,7 +214,7 @@ export async function briefSource(env, from, to) {
     for (const t of Object.values(d.totals || {})) { launched += t.launched || 0; destroyed += t.destroyed || 0; }
     const kinds = Object.entries(d.totals || {}).map(([k, t]) => `${k} ${t.launched || 0}/${t.destroyed || 0}`).join(', ');
     return {
-      id: `uk-${d.date}`, date: d.date, title: `Natten till ${d.date}: ${launched} avfyrade, ${destroyed} nedskjutna`,
+      id: `uk-${d.date}`, date: d.date, title: `Natten till ${svDate(d.date)}: ${launched} avfyrade, ${destroyed} nedskjutna`,
       text: kinds ? `Avfyrade/nedskjutna: ${kinds}.${d.preliminary ? ' Preliminärt.' : ''}` : '', launched, destroyed,
       countries: ['UA'], refs: refs(d.sources, d.date, 3),
     };
@@ -232,6 +232,8 @@ export async function briefSource(env, from, to) {
   return { from, to, days, reports: reps.results.length, courses_changed: coursesChanged, incidents_before: incidentsBefore, sections };
 }
 
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+function svDate(d) { const [, m, day] = String(d).split('-'); return m ? `${Number(day)} ${MONTHS[Number(m) - 1]}` : String(d); }
 function fmt(v) { return v == null ? '–' : Number(v).toFixed(1).replace('.', ','); }
 function trendSv(t) { return { Rising: 'stigande', Falling: 'sjunkande', Stable: 'stabilt' }[t] || String(t || '').toLowerCase(); }
 function hash(s) {
