@@ -122,6 +122,22 @@ p { margin: 0; }
 .hero-label.amber { color: var(--hero-amber); }
 .hero-value { font-family: var(--serif); font-size: 34px; font-weight: 600; line-height: 1; margin-top: 2px; }
 .hero-value.amber { color: var(--hero-amber); }
+.hero-value { white-space: nowrap; }
+.hero-grid:has(.hero-brief) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+.hero-grid:has(.hero-brief) .hero-label { font-size: 11px; letter-spacing: .5px; }
+.hero-brief {
+  align-self: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  width: 64px; min-height: 60px; padding: 8px 4px; border: 0; border-radius: 12px;
+  background: var(--hero-amber); color: var(--hero); box-shadow: 0 2px 6px rgba(0, 0, 0, .28);
+  font: 700 11px/1.15 var(--sans); text-align: center; cursor: pointer;
+}
+.hero-brief:hover { filter: brightness(1.08); }
+.hero-brief:active { transform: translateY(1px); box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
+.hero-brief:focus-visible { outline: 2px solid var(--hero-ink); outline-offset: 2px; }
+.hero-brief-ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.day-brief-index { font-weight: 600; margin: 4px 0; }
+.day-brief-sec { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+.day-brief-sec p { margin: 0; line-height: 1.45; }
 .hero-value small { font-size: 14px; color: var(--hero-muted); font-weight: 500; }
 .hero-sub { font-size: 12px; color: var(--hero-soft); margin-top: 2px; }
 .scale { position: relative; height: 6px; border-radius: 3px; background: var(--hero-track); }
@@ -1226,6 +1242,12 @@ span.feat-glow { min-height: 22px; padding: 0 9px; font-size: 12px; }
   background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .new-card-row .chev { flex: none; color: var(--muted); }
 .new-card-more { font-size: 13px; padding: 4px 0; }
+.new-card .feat-glow { display: inline-flex; align-items: center; gap: 6px; }
+.new-card-chev { width: 14px; height: 14px; transition: transform .15s; }
+.new-card:not(.folded) .new-card-chev { transform: rotate(180deg); }
+.new-card.folded { padding-bottom: 8px; }
+.new-card-head .new-link-x { margin-left: auto; }
+.new-card-foot { display: flex; justify-content: flex-end; gap: 14px; padding: 4px 0; font-size: 13px; }
 .new-card-row .feat-desc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .new-card-row .feat-main { flex: 1; }
 
@@ -1331,3 +1353,17 @@ span.feat-glow { min-height: 22px; padding: 0 9px; font-size: 12px; }
 @media (prefers-reduced-motion: reduce) { .brief-wait .spinner { animation: none; } }
 .brief-past { display: flex; flex-direction: column; gap: 8px; }
 .brief-day { padding: 8px 12px 4px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--amber); background: var(--bg); border-bottom: 1px solid var(--line); }
+
+/* The longer Russian-side summary (Version 3.60) */
+.ru-brief summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; }
+.ru-brief summary::-webkit-details-marker { display: none; }
+.ru-brief summary .row-main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.ru-brief[open] summary .chev { transform: rotate(180deg); }
+.ru-brief-body { display: flex; flex-direction: column; gap: 14px; padding: 0 14px 14px; }
+.ru-theme { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+.ru-theme h3 { margin: 0; font-family: var(--serif); font-size: 18px; }
+.ru-quote { margin: 0; padding: 8px 12px; border-left: 3px solid #8A1F12; background: var(--bg); border-radius: 0 10px 10px 0; display: flex; flex-direction: column; gap: 4px; }
+.ru-quote blockquote { margin: 0; font-family: var(--serif); font-size: 16px; line-height: 1.4; }
+.ru-quote blockquote.orig { font-family: var(--sans); font-size: 13px; color: var(--muted); }
+.ru-quote figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); }
+@media (max-width: 379px) { .hero-grid:has(.hero-brief) .hero-label { font-size: 10px; letter-spacing: .2px; } .hero-grid:has(.hero-brief) { gap: 8px; } }

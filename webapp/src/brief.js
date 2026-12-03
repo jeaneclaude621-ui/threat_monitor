@@ -231,12 +231,37 @@ export async function briefSource(env, from, to) {
     };
   }).sort((a, b) => (a.date < b.date ? -1 : 1));
 
-  // Narrativ: the reports' Russian deception items (named, never sources).
+  // Narrativ: the longer Russian-side summaries of the period (Version 3.60),
+  // each narrative once (the newest), with its quoted posts; then the
+  // reports' deception items. Claims, never sources: the quotes are not refs.
   sections.narratives = [];
+  let ruRows = [];
+  try {
+    ({ results: ruRows } = await db.prepare('SELECT date, ru_brief FROM trend_summaries WHERE date BETWEEN ? AND ? AND ru_brief IS NOT NULL ORDER BY date DESC')
+      .bind(from, to).all());
+  } catch { ruRows = []; }   // before migration 0020
+  const seenTheme = new Set();
+  for (const [n, row] of ruRows.entries()) {
+    const b = parse(row.ru_brief, null);
+    if (!b) continue;
+    if (n === 0 && b.summary_sv) {
+      sections.narratives.push({ id: `rn-sum-${row.date}`, date: row.date, title: 'Ryska narrativ i sammanfattning', text: clip(b.summary_sv, 800), tags: ['Ryskt narrativ'], refs: [], quotes: [] });
+    }
+    for (const [i, t] of (b.themes || []).entries()) {
+      const key = String(t.title_sv || '').toLowerCase().replace(/[^a-zåäö0-9]+/g, ' ').trim();
+      if (!key || seenTheme.has(key)) continue;
+      seenTheme.add(key);
+      sections.narratives.push({
+        id: `rn-${row.date}-${i}`, date: row.date, title: clip(t.title_sv, 200), text: clip(t.text_sv, 600), tags: ['Ryskt narrativ'], refs: [],
+        quotes: (t.examples || []).slice(0, 3).map((x) => ({ quote_sv: clip(x.quote_sv, 300), quote: clip(x.quote, 240), where: clip(x.where, 60),
+          url: typeof x.url === 'string' && /^https:\/\/t\.me\//.test(x.url) ? x.url : null, date: String(x.published || row.date).slice(0, 10) })),
+      });
+    }
+  }
   for (const r of reps.results) {
     for (const [i, d] of (parse(r.deception, []) || []).entries()) {
       if (!d || !d.heading) continue;
-      sections.narratives.push({ id: `nar-${r.date}-${i}`, date: r.date, title: clip(d.heading, 200), text: clip(d.body, 500), tags: ['Rysk vilseledning'], refs: [] });
+      sections.narratives.push({ id: `nar-${r.date}-${i}`, date: r.date, title: clip(d.heading, 200), text: clip(d.body, 500), tags: ['Rysk vilseledning'], refs: [], quotes: [] });
     }
   }
 
@@ -278,6 +303,10 @@ export function cleanSpec(b) {
       signs: (Array.isArray(it.signs) ? it.signs : []).slice(0, 6).map((x) => ({ text: str(x && x.text, 200), status: str(x && x.status, 30) })),
       likelihood: str(it.likelihood, 20), score: num(it.score), value: num(it.value), value_30d: num(it.value_30d),
       launched: num(it.launched), destroyed: num(it.destroyed), lat: num(it.lat), lon: num(it.lon), focus: !!it.focus,
+      quotes: (Array.isArray(it.quotes) ? it.quotes : []).slice(0, 3).map((x) => ({
+        quote_sv: str(x && x.quote_sv, 300), quote: str(x && x.quote, 240), where: str(x && x.where, 60), date: str(x && x.date, 10),
+        url: x && typeof x.url === 'string' && /^https:\/\/t\.me\//.test(x.url) ? x.url.slice(0, 300) : null,
+      })).filter((x) => x.quote_sv || x.quote),
       refs: (Array.isArray(it.refs) ? it.refs : []).slice(0, 8).map((r) => ({
         outlet: str(r && r.outlet, 80), title: str(r && r.title, 200), date: str(r && r.date, 10),
         url: r && typeof r.url === 'string' && /^https?:\/\//.test(r.url) ? r.url.slice(0, 1200) : null,

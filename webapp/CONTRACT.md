@@ -1413,3 +1413,20 @@ A signed-in person (not a guest) builds a brief of at most three A4 pages for a 
 - `brief.yml` with `check: FROM:TO` makes a test brief from the app's data with the default
   choices and keeps it as the run's artifact; nothing is saved or mailed.
 
+
+## Version 3.60: the day's brief button and the Russian narrative summary
+
+- Idag: a "Dagens brief" button at the far right of the index box opens the report's
+  `executive_sv` (the Super Executive mailed every morning) in a sheet. No new data.
+- The "new features" card on Idag starts folded; opening it marks every listed feature
+  seen (localStorage), so it is gone on the next visit.
+- `trends.py` asks the summary call for `ru_brief`: `summary_sv` (5–8 sentences) and 3–5
+  `themes` {`title_sv`, `text_sv`, `examples` 1–3 {`id`, `quote`, `quote_sv`}}. Examples are
+  checked against the day's Russian items; a quote that is not word for word in the post is
+  dropped; `where`, `url`, `published` and `metric_sv` come from the item, not the model.
+- Stored in `trend_summaries.ru_brief` (migration 0020); `GET /api/trends?side=ru` returns
+  it as `brief` (guests get no examples). Links are only `https://t.me/...`.
+- The brief's `narratives` section reads the period's `ru_brief` rows: the newest summary
+  and each theme once (newest first), with up to three `quotes` {`quote_sv`, `quote`, `where`,
+  `date`, `url`}. In the PDF the quotes stand as Russian claims with channel, date and link,
+  never in the numbered source list.

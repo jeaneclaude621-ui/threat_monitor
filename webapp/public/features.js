@@ -17,6 +17,12 @@ export const AREAS = [
 ];
 
 export const FEATURES = [
+  { id: 'dagens-brief', area: 'idag', title: 'Dagens brief i hotindexrutan', href: '#/', added: '2026-12-03',
+    desc: 'En knapp längst till höger i hotindexrutan på Idag öppnar Super Executive, samma korta sammanfattning som mejlas varje morgon: indexraden, det viktigaste och en mening per ämne.', keywords: 'dagens brief super executive sammanfattning mejl index kort om allt' },
+  { id: 'nyheter-infallda', area: 'app', title: 'Nya funktioner fällda vid start', href: '#/', added: '2026-12-03',
+    desc: 'Rutan med nya funktioner på Idag är infälld: tryck på den för att se dem. När du har öppnat den räknas de som lästa och rutan försvinner nästa gång.', keywords: 'nya funktioner nyheter infälld läst' },
+  { id: 'ryskt-narrativ', area: 'narrativ', title: 'Större sammanfattning av ryska narrativ', href: '#/narrativ/ru', added: '2026-12-03',
+    desc: 'På Narrativ, ryska sidan, finns en utfällbar sammanfattning av dagens ryska narrativ med teman och citerade inlägg: svensk översättning, ryskt original, kanal, datum och länk. Citaten är påståenden, aldrig källor. Kan väljas in i veckoorienteringens PDF under Ryska narrativ och vilseledning.', keywords: 'ryskt narrativ propaganda citat telegram sammanfattning teman veckoorientering' },
   { id: 'veckoorientering', area: 'app', title: 'Veckoorientering som PDF', href: '#/veckorapport', added: '2026-12-03',
     desc: 'Under Mer: välj period och mottagare, upp till tre fokusområden och en fråga, gå igenom avsnitten ett i taget och välj med knappar Med, Fokus eller Utelämna, bild och vilka poster som ska med. Resultatet blir en PDF på högst tre sidor: slutsatsen och huvudbedömningar med sannolikhetsord, utvecklingen med karta och diagram, framåt med indikatorer, och numrerade källor med originallänkar. Ladda ner eller få den mailad; valen sparas till nästa gång.', keywords: 'veckorapport veckoorientering pdf rapport underrättelse sammanställning mail ladda ner källor' },
   { id: 'ingen-ruwiki', area: 'styrkor', title: 'Ingen rysk Wikipedia i styrkedatan', href: '#/styrkor', added: '2026-12-02',

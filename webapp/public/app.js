@@ -1446,7 +1446,8 @@ function heroCard(r) {
       hasF ? h('div', null,
         h('div', { class: 'hero-label amber' }, 'PROGNOS 30 DAGAR'),
         h('div', { class: 'hero-value amber' }, fmt1(r.threat_index_30d), h('small', null, ' /10')),
-        h('div', { class: 'hero-sub' }, r.index_band_30d ? `Band ${r.index_band_30d}` : '')) : null),
+        h('div', { class: 'hero-sub' }, r.index_band_30d ? `Band ${r.index_band_30d}` : '')) : null,
+      dayBriefButton(r)),
     h('div', { class: 'scale', role: 'img', 'aria-label': `Skala 0 till 10: i dag ${fmt1(r.threat_index)}${hasF ? `, prognos ${fmt1(r.threat_index_30d)}` : ''}` },
       h('div', { class: 'scale-fill', style: `width:${pct(r.threat_index)}` }),
       hasF ? h('div', { class: 'scale-tick', style: `left:${pct(r.threat_index_30d)}` }) : null),
@@ -1454,6 +1455,27 @@ function heroCard(r) {
     // model, review, the code's checks, the forecast's record) is under
     // "Om indexet" in the assessment box (indexNotes).
   );
+}
+
+// Version 3.60: the Super Executive that is mailed every morning, one tap
+// from the index: a small chip right of "/10" that opens it in a sheet.
+function dayBriefButton(r) {
+  const ex = r.executive_sv;
+  if (!ex || !(ex.top || ex.index_line || (ex.sections || []).length)) return null;
+  return h('button', { class: 'hero-brief', type: 'button', 'aria-label': 'Dagens brief, kort om allt', title: 'Dagens brief',
+    onclick: () => openSheet((close) => frag(
+      h('div', { class: 'kicker' }, `Dagens brief · ${dateShort(r.date)}`),
+      h('h2', { class: 'title-m', tabindex: '-1', autofocus: true }, 'Super Executive'),
+      ex.index_line ? h('p', { class: 'day-brief-index' }, ex.index_line) : null,
+      ex.top ? h('p', { class: 'body-serif' }, ex.top) : null,
+      (ex.sections || []).map((sec) => h('div', { class: 'day-brief-sec' },
+        h('h3', { class: 'kicker' }, sec.heading),
+        (sec.items || []).map((it) => h('p', null,
+          it.label ? h('b', null, `${it.label}${/[:)]$/.test(it.label) ? '' : ':'} `) : null, it.text)))),
+      h('p', { class: 'small muted' }, 'Samma sammanfattning som mejlas varje morgon.'),
+      h('div', { class: 'sheet-actions' }, h('button', { class: 'btn', type: 'button', onclick: close }, 'Stäng'))), { label: 'Dagens brief' }) },
+    icon(['M3 2.5h7l3 3v8H3z', 'M10 2.5v3h3', 'M5.5 8h5', 'M5.5 10.5h5'], 'hero-brief-ic'),
+    h('span', null, 'Dagens brief'));
 }
 
 // Version 3.39: what used to sit under the figures, for the assessment box.
@@ -2350,7 +2372,7 @@ const BRIEF_SECTIONS = [
   { key: 'authorities', label: 'Myndigheter och Nato', page: 2, image: null, pick: 4, hint: 'Svenska myndigheters och Natos besked.' },
   { key: 'updates', label: 'Löpande', page: 2, image: null, pick: 0, hint: 'Timuppdateringarna. Har redaktionernas namn men inga egna länkar.' },
   { key: 'assessment', label: 'Bedömningar under perioden', page: 2, image: null, pick: 0, hint: 'Varje dags bedömning i korthet.' },
-  { key: 'narratives', label: 'Narrativ och vilseledning', page: 2, image: null, pick: 0, hint: 'Ryska påståenden som rapporten pekat ut. Nämns, är aldrig källa.' },
+  { key: 'narratives', label: 'Ryska narrativ och vilseledning', page: 2, image: null, pick: 3, hint: 'Den större sammanfattningen av ryska narrativ med citerade inlägg, och påståenden som rapporten pekat ut. Citaten står som påståenden med kanal och länk, aldrig som källa.' },
   { key: 'courses', label: 'Handlingsalternativ', page: 3, image: null, pick: 99, hint: 'Rysslands handlingsalternativ och indikatorerna. Hamnar på sida 3.' },
 ];
 const BRIEF_DEFAULT_MODE = { index: 'med', events: 'fokus', incidents: 'med', forces: 'med', strikes: 'med', authorities: 'med', updates: 'ut', assessment: 'ut', narratives: 'ut', courses: 'med' };
@@ -2605,7 +2627,8 @@ function briefSectionsStep(b, draw) {
           h('span', { class: `chk${on ? ' on' : ''}`, 'aria-hidden': 'true' }, on ? '✓' : ''),
           h('span', { class: 'row-main' },
             h('span', { class: 'row-title' }, it.title),
-            h('span', { class: 'row-sub' }, [dateShort(it.date), (it.tags || []).includes('Även rapporterat') ? 'även rapporterat' : null, f >= 2 ? 'fokus' : null, nref ? `${nref} ${nref === 1 ? 'källa' : 'källor'}` : (s.key === 'updates' && (it.refs || []).length ? 'redaktioner utan länk' : null)].filter(Boolean).join(' · '))))];
+            h('span', { class: 'row-sub' }, [dateShort(it.date), (it.tags || []).includes('Även rapporterat') ? 'även rapporterat' : null,
+              (it.quotes || []).length ? `${it.quotes.length} ${it.quotes.length === 1 ? 'citat' : 'citat'}` : null, f >= 2 ? 'fokus' : null, nref ? `${nref} ${nref === 1 ? 'källa' : 'källor'}` : (s.key === 'updates' && (it.refs || []).length ? 'redaktioner utan länk' : null)].filter(Boolean).join(' · '))))];
       })) : null,
     !list.length ? h('p', { class: 'hint' }, 'Inget i det här avsnittet under perioden.') : null,
     h('div', { class: 'brief-nav' },
@@ -2880,6 +2903,7 @@ async function viewTrends(q) {
     summary && summary.text ? h('section', { class: `card card-pad${ru ? ' trend-ru' : ''}` },
       h('div', { class: 'kicker' }, `Dygnets sammanfattning · ${dateShort(summary.date)}`),
       h('p', { class: 'body-sm' }, summary.text)) : null,
+    ru && data.brief ? ruBriefCard(data.brief) : null,
     h('section', { class: 'section' },
       h('h2', { class: 'kicker' }, 'Senaste dygnet'),
       fresh.length ? h('div', { class: 'card list' }, fresh.map((t) => trendRow(t, ru, threadEvents)))
@@ -2888,6 +2912,31 @@ async function viewTrends(q) {
       h('h2', { class: 'kicker' }, 'Tidigare'),
       h('div', { class: 'card list' }, older.map((t) => trendRow(t, ru, threadEvents)))) : null,
     status.length ? h('p', { class: 'small muted' }, `Källor: ${status.join(', ')}`) : null);
+}
+
+// Version 3.60: the longer summary of the Russian side, folded out on demand:
+// the narratives, what they aim at, and quoted posts (Swedish first, the
+// original below, with the channel and a link). Claims, never evidence.
+function ruBriefCard(b) {
+  const quote = (x) => h('figure', { class: 'ru-quote' },
+    x.quote_sv ? h('blockquote', null, `”${x.quote_sv}”`) : null,
+    x.quote ? h('blockquote', { class: 'orig', lang: 'ru' }, `«${x.quote}»`) : null,
+    h('figcaption', null,
+      h('span', null, [x.where, x.published ? dateShort(x.published.slice(0, 10)) : null, x.metric_sv].filter(Boolean).join(' · ')),
+      x.url ? externalButton(x.url, { outlet: x.where }, 'Inlägget') : null));
+  return h('details', { class: 'card ru-brief trend-ru' },
+    h('summary', null,
+      h('span', { class: 'row-main' },
+        h('span', { class: 'kicker' }, `Större sammanfattning · ${dateShort(b.date)}`),
+        h('span', { class: 'row-title' }, `Ryska narrativ: ${(b.themes || []).length} teman med citerade exempel`)),
+      chevDown()),
+    h('div', { class: 'ru-brief-body' },
+      h('p', { class: 'body-sm' }, b.summary_sv),
+      (b.themes || []).map((t, i) => h('section', { class: 'ru-theme' },
+        h('h3', null, `${i + 1}. ${t.title_sv}`),
+        t.text_sv ? h('p', { class: 'body-sm' }, t.text_sv) : null,
+        (t.examples || []).map(quote))),
+      h('p', { class: 'small muted' }, 'AI-sammanfattning av ryska statsmediers och prokremlska kanalers inlägg. Citaten är kontrollerade mot inläggen; originalet visas bara när det stämmer ord för ord. Påståenden, inte belägg. Kan väljas in i veckoorienteringen.')));
 }
 
 // ---------------------------------------------------------------- channels (Version 3.30)
@@ -5711,6 +5760,12 @@ function runsSection(runs) {
 // What has changed, newest first. Added to by hand with each change worth
 // telling the admins about.
 const RELEASE_NOTES = [
+  ['2026-12-03', 'Dagens brief och ryska narrativ', [
+    'Längst till höger i hotindexrutan på Idag finns knappen Dagens brief. Den öppnar samma korta sammanfattning som mejlas varje morgon.',
+    'Rutan med nya funktioner är infälld vid start. Fäll ut den för att läsa; sedan räknas de som lästa och rutan försvinner.',
+    'Narrativ, ryska sidan: en större, utfällbar sammanfattning av de ryska narrativen med teman och citerade inlägg, med svensk översättning, ryskt original och länk.',
+    'De ryska narrativen med citat kan väljas in i veckoorienteringens PDF. De står där som påståenden med kanal och datum, aldrig som källor.',
+  ]],
   ['2026-12-03', 'Veckoorientering som PDF', [
     'Ny sida under Mer: en riktad underrättelseorientering för en period på 1 till 31 dagar, till dig själv, ledningen eller en arbetsgrupp.',
     'Välj upp till tre fokusområden och en fråga. Gå sedan igenom avsnitten ett i taget och välj med knappar Med, Fokus eller Utelämna, om bild ska med och vilka poster.',
@@ -5936,22 +5991,34 @@ function goFeature(f) {
   if (location.hash === f.href || (f.href === '#/' && !location.hash)) route(); else location.hash = f.href;
 }
 function whatsNewCard() {
+  // Version 3.60: folded at start. Opening it counts as reading: the
+  // features shown are marked seen, so the card is gone next time.
   const fresh = unseenFeatures();
   if (!fresh.length) return null;
-  const card = h('section', { class: 'card new-card', 'aria-label': 'Nya funktioner' });
+  const card = h('section', { class: 'card new-card folded', 'aria-label': 'Nya funktioner' });
   const done = (list) => { markFeaturesSeen(list); if (!unseenFeatures().length) card.remove(); };
-  card.append(...[
-    h('div', { class: 'new-card-head' },
-      h('button', { class: 'feat-glow', type: 'button', onclick: () => { done(); openFeatures(); } },
-        h('span', { class: 'feat-dot', 'aria-hidden': 'true' }), plural(fresh.length, 'ny funktion', 'nya funktioner')),
-      h('button', { class: 'linkbtn', type: 'button', onclick: () => { done(); openFeatures(); } }, 'Alla funktioner'),
-      h('button', { class: 'new-link-x', type: 'button', 'aria-label': 'Dölj nyheterna', onclick: () => { markFeaturesSeen(); card.remove(); } }, '×')),
-    h('ul', { class: 'new-card-list' }, fresh.slice(0, 3).map((f) => h('li', null,
+  const list = h('div', { class: 'new-card-body', hidden: true },
+    h('ul', { class: 'new-card-list' }, fresh.map((f) => h('li', null,
       h('button', { class: 'new-card-row', type: 'button', onclick: () => { done([f]); goFeature(f); } },
         h('span', { class: 'feat-main' }, h('span', { class: 'feat-title' }, f.title),
           h('span', { class: 'feat-desc' }, f.desc.length > 120 ? `${f.desc.slice(0, 118)} …` : f.desc)),
         chevRight())))),
-    fresh.length > 3 ? h('button', { class: 'linkbtn new-card-more', type: 'button', onclick: () => { done(); openFeatures(); } }, `och ${fresh.length - 3} till`) : null].filter(Boolean));
+    h('div', { class: 'new-card-foot' },
+      h('button', { class: 'linkbtn', type: 'button', onclick: () => { done(); openFeatures(); } }, 'Alla funktioner')));
+  const toggle = h('button', { class: 'feat-glow', type: 'button', 'aria-expanded': 'false',
+    onclick: () => {
+      const open = list.hidden;
+      list.hidden = !open;
+      card.classList.toggle('folded', !open);
+      toggle.setAttribute('aria-expanded', String(open));
+      if (open) markFeaturesSeen(fresh);
+    } },
+    h('span', { class: 'feat-dot', 'aria-hidden': 'true' }), plural(fresh.length, 'ny funktion', 'nya funktioner'),
+    icon(['M4 6l4 4 4-4'], 'chev new-card-chev'));
+  card.append(
+    h('div', { class: 'new-card-head' }, toggle,
+      h('button', { class: 'new-link-x', type: 'button', 'aria-label': 'Dölj nyheterna', onclick: () => { markFeaturesSeen(); card.remove(); } }, '×')),
+    list);
   return card;
 }
 

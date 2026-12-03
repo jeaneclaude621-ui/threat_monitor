@@ -46,7 +46,7 @@ SCALE = ["Bekräftat", "Mycket sannolikt", "Sannolikt", "Möjligt", "Osannolikt"
 SECTION_LABEL = {
     "index": "Hotindex", "events": "Händelser under perioden", "updates": "Löpande", "assessment": "Bedömningar under perioden",
     "courses": "Handlingsalternativ", "authorities": "Myndigheter och Nato", "incidents": "Incidenter i Europa",
-    "forces": "Styrkor: anfall mot ryska baser", "strikes": "Anfall mot Ukraina", "narratives": "Narrativ och vilseledning",
+    "forces": "Styrkor: anfall mot ryska baser", "strikes": "Anfall mot Ukraina", "narratives": "Ryska narrativ och vilseledning",
 }
 # Page 2's order; index goes on page 1, courses on page 3.
 PAGE2 = ["events", "incidents", "forces", "strikes", "authorities", "updates", "assessment", "narratives"]
@@ -171,6 +171,8 @@ def model_prompt(spec, keyed) -> str:
             extra += " Vet inte: " + " | ".join(it["unknown"][:2])
         if it.get("likelihood"):
             extra += f" Sannolikhet: {it['likelihood']}."
+        if it.get("quotes"):
+            extra += " Ryska inlägg (påståenden): " + " | ".join(f"{q.get('where')}: {q.get('quote_sv') or q.get('quote')}" for q in it["quotes"][:2])
         if it.get("signs"):
             extra += " Indikatorer: " + "; ".join(f"{s['text']} ({s['status']})" for s in it["signs"][:4])
         focus = " [FOKUS]" if it.get("focus") or spec["sections"][sec]["mode"] == "fokus" else ""
@@ -453,6 +455,8 @@ ul { margin: 0; padding-left: 4mm; display: flex; flex-direction: column; gap: .
 .refs a { color: #2D5B8C; text-decoration: none; word-break: break-all; }
 .foot { margin-top: auto; font-size: 6.6pt; color: #5B6478; border-top: .4pt solid #BDB4A3; padding-top: 1.2mm; }
 .course { display: grid; grid-template-columns: 1fr auto; gap: 2mm; }
+.it .q { border-left: 1.2pt solid #8A1F12; padding-left: 2mm; font-family: Newsreader, Georgia, serif; font-size: 8.6pt; }
+.it .q a { color: #2D5B8C; text-decoration: none; font-family: 'IBM Plex Sans', Arial, sans-serif; }
 .small { font-size: 7.4pt; }
 """
 
@@ -547,12 +551,21 @@ def render(spec, keyed, syn, lv1, lv2, lv3, meta) -> str:
         for it in items[:cap]:
             text_len = lv2["fokus_text"] if fok else 0
             text = f'<span>{esc(clip(it.get("text"), text_len))}</span>' if text_len and it.get("text") else ""
+            quotes = ""
+            if sec == "narratives" and it.get("quotes"):
+                quotes = "".join(
+                    f'<div class="q">”{esc(clip(q.get("quote_sv") or q.get("quote"), 200))}”'
+                    f' <span class="d">— {esc(q.get("where") or "rysk kanal")}, {sv_date(q.get("date"))}'
+                    + (f', <a href="{esc(q["url"])}">{esc(short_url(q["url"]))}</a>' if q.get("url") else "") + "</span></div>"
+                    for q in it["quotes"][: (2 if fok else 1)])
             rows.append(f'<div class="it"><span><span class="t">{esc(it.get("title"))}</span> <span class="d">· {sv_date(it.get("date"))}</span>'
-                        f'{refs.cite(it.get("refs"), nref)}</span>{text}</div>')
+                        f'{refs.cite(it.get("refs"), nref)}</span>{text}{quotes}</div>')
         more = len(items) - cap
         extra = ""
         if sec == "incidents" and spec.get("incidents_before") is not None:
             extra = f' <span class="d small">({len(s["items"])} under perioden, {spec["incidents_before"]} perioden innan)</span>'
+        if sec == "narratives":
+            extra = ' <span class="d small">(ryska påståenden, inte källor)</span>'
         p2.append(f'<div class="sec"><h3>{esc(SECTION_LABEL[sec])}{" · fokus" if fok else ""}{extra}</h3>{"".join(rows)}'
                   + (f'<p class="meta">+ {more} till i appen.</p>' if more > 0 else "") + "</div>")
 
