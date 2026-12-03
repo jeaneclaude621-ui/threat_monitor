@@ -1450,3 +1450,18 @@ A signed-in person (not a guest) builds a brief of at most three A4 pages for a 
   the nav sticks to the bottom; a bar under the steps moves through the ten sections.
 - Dagens brief: a sticky head with a close button, coloured section headings; sheets use
   `90dvh` so their top is not cut off on phones.
+
+## Version 3.62: own report or presentation
+
+- "Skapa egen underrättelserapport" is the first item in Mer and the last in Dagens brief;
+  both open `#/veckorapport` (now titled "Egen underrättelserapport").
+- The spec takes `format`: `pdf` (default) or `pptx`. `briefs.format` (migration 0022) is
+  returned in the list and status. `src/brief_deck.py` builds the presentation from the same
+  material and model text: title and conclusion, threat index chart, judgments, map (Chrome
+  screenshot of the PDF's map), events in focus, strikes chart, Russian narratives (quotes
+  as claims, linked, never numbered), known/unknown/indicators, sources. Each slide only when
+  its material was chosen.
+- `PUT /api/ingest/brief/<id>` takes the presentation with its content type
+  (`application/vnd.openxmlformats-officedocument.presentationml.presentation`; checked as a
+  zip); `GET /api/brief/<id>/pdf` serves it as an attachment `.pptx`. The mail attaches it.
+- `brief.py --sample out.pptx` / `--check FROM:TO out.pptx` make a presentation.

@@ -46,6 +46,14 @@ try { await ingestBrief(env, put('<html>', 'application/pdf'), 'x'); got = 'acce
 expect('not a PDF is refused', got, 400);
 got = await ingestBrief(env, put('%PDF-1.7\n...', 'application/pdf'), 'x');
 expect('a PDF is kept', got.ok, true);
+// Version 3.62: a presentation is a zip file.
+const PPTX = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+try { await ingestBrief(env, put('%PDF-1.7', PPTX), 'x'); got = 'accepted'; } catch (e) { got = e.status; }
+expect('a PDF sent as a presentation is refused', got, 400);
+got = await ingestBrief(env, put(new Uint8Array([0x50, 0x4b, 3, 4, 20, 0]), PPTX), 'x');
+expect('a presentation is kept', got.ok, true);
+expect('format is kept, anything else is a PDF', [cleanSpec({ ...base, format: 'pptx', sections: { events: { mode: 'med', items: [item(1)] } } }).format,
+  cleanSpec({ ...base, format: 'docx', sections: { events: { mode: 'med', items: [item(1)] } } }).format], ['pptx', 'pdf']);
 
 // Version 3.61: guests, the address to mail to and its limits.
 {

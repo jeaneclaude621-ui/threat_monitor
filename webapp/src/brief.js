@@ -24,6 +24,7 @@ export const BRIEF_TABLE = `CREATE TABLE IF NOT EXISTS briefs (
 const BRIEF_INDEX = 'CREATE INDEX IF NOT EXISTS briefs_email ON briefs (email, created_at)';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+export const PPTX_TYPE = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
 const MAX_DAYS = 31;
 const MAX_SPEC_BYTES = 600 * 1024;
 const MAX_PDF_BYTES = 1900 * 1024;           // D1 keeps a row under 2 MB
@@ -300,7 +301,7 @@ export function cleanSpec(b) {
   const out = {
     from: b.from, to: b.to, audience: str(b.audience, 40) || 'egen', title: str(b.title, 140),
     question: str(b.question, 400), focus: (Array.isArray(b.focus) ? b.focus : []).slice(0, 6).map((f) => str(f, 60)).filter(Boolean),
-    sections: {}, mail: !!b.mail,
+    sections: {}, mail: !!b.mail, format: b.format === 'pptx' ? 'pptx' : 'pdf',
   };
   let items = 0;
   for (const key of SECTION_KEYS) {
@@ -365,8 +366,8 @@ export async function createBrief(env, who, body, dispatch) {
   }
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
-  await env.DB.prepare(`INSERT INTO briefs (id, email, created_at, period_from, period_to, title, status, spec, mail, mail_to, mail_hash)
-    VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?)`).bind(id, owner, now, spec.from, spec.to, spec.title || null, data, spec.mail ? 1 : 0, mailTo, mailHash).run();
+  await env.DB.prepare(`INSERT INTO briefs (id, email, created_at, period_from, period_to, title, status, spec, mail, mail_to, mail_hash, format)
+    VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?)`).bind(id, owner, now, spec.from, spec.to, spec.title || null, data, spec.mail ? 1 : 0, mailTo, mailHash, spec.format).run();
   try {
     await dispatch(id);
   } catch (e) {
@@ -377,13 +378,13 @@ export async function createBrief(env, who, body, dispatch) {
   return { id, status: 'queued' };
 }
 
-const PUBLIC_COLS = 'id, created_at, period_from, period_to, title, status, error, mail, mailed_at, pages, finished_at, length(pdf) AS pdf_bytes';
+const PUBLIC_COLS = 'id, created_at, period_from, period_to, title, status, error, mail, mailed_at, pages, finished_at, length(pdf) AS pdf_bytes, format';
 
 function shape(row) {
   if (!row) return null;
   let status = row.status;
   if ((status === 'queued' || status === 'running') && Date.now() - Date.parse(row.created_at) > STALE_MS) status = 'failed';
-  return { ...row, status, error: status === 'failed' && !row.error ? 'Sammanställningen svarade inte.' : row.error, mail: !!row.mail };
+  return { ...row, status, error: status === 'failed' && !row.error ? 'Sammanställningen svarade inte.' : row.error, mail: !!row.mail, format: row.format || 'pdf' };
 }
 
 export async function listBriefs(env, who) {
@@ -403,15 +404,17 @@ export async function getBrief(env, who, id) {
 
 export async function briefPdf(env, who, id) {
   await ensureBriefTable(env);
-  const row = await env.DB.prepare('SELECT email, pdf, period_from, period_to FROM briefs WHERE id = ?').bind(id).first();
+  const row = await env.DB.prepare('SELECT email, pdf, period_from, period_to, format FROM briefs WHERE id = ?').bind(id).first();
   if (!mayRead(row, who)) throw new BriefError(404, 'no such brief');
   if (!row.pdf) throw new BriefError(404, 'the PDF is not ready');
   const bytes = row.pdf instanceof ArrayBuffer ? new Uint8Array(row.pdf) : new Uint8Array(row.pdf);
   return new Response(bytes, {
     status: 200,
     headers: {
-      'Content-Type': 'application/pdf',
-      'Content-Disposition': `inline; filename="Hotmonitor-veckoorientering-${row.period_from}-${row.period_to}.pdf"`,
+      'Content-Type': row.format === 'pptx' ? PPTX_TYPE : 'application/pdf',
+      'Content-Disposition': row.format === 'pptx'
+        ? `attachment; filename="Hotmonitor-presentation-${row.period_from}-${row.period_to}.pptx"`
+        : `inline; filename="Hotmonitor-veckoorientering-${row.period_from}-${row.period_to}.pdf"`,
       'Cache-Control': 'private, max-age=86400',
       'X-Content-Type-Options': 'nosniff',
     },
@@ -434,10 +437,14 @@ export async function ingestBrief(env, request, id) {
   if (!row) throw new BriefError(404, 'no such brief');
   const type = request.headers.get('Content-Type') || '';
   const now = new Date().toISOString();
-  if (type.startsWith('application/pdf')) {
+  if (type.startsWith('application/pdf') || type.startsWith(PPTX_TYPE)) {
     const buf = await request.arrayBuffer();
-    if (buf.byteLength > MAX_PDF_BYTES) throw new BriefError(413, 'PDF too large');
-    if (new TextDecoder().decode(new Uint8Array(buf, 0, 5)) !== '%PDF-') throw new BriefError(400, 'not a PDF');
+    if (buf.byteLength > MAX_PDF_BYTES) throw new BriefError(413, 'file too large');
+    const head = new Uint8Array(buf, 0, Math.min(5, buf.byteLength));
+    const pptx = type.startsWith(PPTX_TYPE);
+    if (pptx ? !(head[0] === 0x50 && head[1] === 0x4b && head[2] === 3 && head[3] === 4) : new TextDecoder().decode(head) !== '%PDF-') {
+      throw new BriefError(400, pptx ? 'not a presentation' : 'not a PDF');
+    }
     const pages = Number(request.headers.get('X-Pages')) || null;
     await env.DB.prepare("UPDATE briefs SET pdf = ?, pages = ?, status = 'done', error = NULL, finished_at = ? WHERE id = ?")
       .bind(buf, pages, now, id).run();

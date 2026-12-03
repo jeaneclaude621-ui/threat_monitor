@@ -1393,3 +1393,16 @@ span.feat-glow { min-height: 22px; padding: 0 9px; font-size: 12px; }
 .ru-quote blockquote.orig { font-family: var(--sans); font-size: 13px; color: var(--muted); }
 .ru-quote figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); }
 @media (max-width: 379px) { .hero-grid:has(.hero-brief) .hero-label { font-size: 10px; letter-spacing: .2px; } .hero-grid:has(.hero-brief) { gap: 8px; } }
+
+/* Förslag: skapa egen rapport */
+.make-cta { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; border-radius: 14px; border: 0; cursor: pointer; text-align: left;
+  background: var(--hero); color: var(--hero-ink); box-shadow: 0 2px 8px rgba(15, 21, 38, .18); }
+.make-cta-ic { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--hero-amber); color: var(--hero); }
+.make-cta-ic svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.make-cta-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.make-cta-t { font-weight: 700; font-size: 16px; }
+.make-cta-s { font-size: 13px; color: var(--hero-soft); line-height: 1.35; }
+.make-cta .chev { color: var(--hero-muted); }
+.seg-format button { display: flex; flex-direction: column; gap: 2px; padding: 8px 6px; }
+.seg-format small { font-size: 11.5px; font-weight: 500; opacity: .8; }
+.more-row .more-note.feat-glow { color: #fff; font-weight: 700; }   /* the "N nya" badge in Mer was amber on amber */

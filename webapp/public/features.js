@@ -17,6 +17,8 @@ export const AREAS = [
 ];
 
 export const FEATURES = [
+  { id: 'egen-rapport', area: 'app', title: 'Skapa egen underrättelserapport eller presentation', href: '#/veckorapport', added: '2026-12-03',
+    desc: 'Först i Mer och sist i Dagens brief: skapa en egen rapport. Välj Rapport (PDF, högst tre sidor) eller Presentation (6–9 bilder i PowerPoint med slutsats, hotindex, bedömningar, karta, händelser, anfall, ryska narrativ, framåtblick och numrerade källor). Ladda ner eller få den mailad.', keywords: 'egen rapport presentation powerpoint pptx bilder underrättelserapport skapa veckoorientering' },
   { id: 'veckoorientering-gast', area: 'app', title: 'Veckoorienteringen: ladda ner eller maila, även utan konto', href: '#/veckorapport', added: '2026-12-03',
     desc: 'Välj i sista steget om PDF:en ska laddas ner, mailas eller båda. Utan konto skriver du adressen; den kan kommas ihåg på enheten och raderas hos oss när mailet har gått. Registrera dig för att slippa skriva den; då sparas bara e-postadressen. Nästa-knappen ligger kvar längst ner och svarar på första trycket, och förloppsraden följer med genom avsnitten.', keywords: 'veckoorientering pdf mail ladda ner gäst utan konto registrera förlopp' },
   { id: 'dagens-brief', area: 'idag', title: 'Dagens brief i hotindexrutan', href: '#/', added: '2026-12-03',

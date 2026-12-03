@@ -659,11 +659,22 @@ def keyed_items(spec):
     return out
 
 
+PPTX_TYPE = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+
+
 def build(spec, work: Path):
+    """(file bytes, pages or slides, title, synthesis). Version 3.62: a
+    presentation when spec["format"] is "pptx", else the PDF."""
     keyed = keyed_items(spec)
     syn = synthesize(spec, keyed) if keyed else None
     model = syn.get("model") if syn else None
     syn = syn or fallback_synthesis(spec, keyed)
+    if spec.get("format") == "pptx":
+        import brief_deck
+        data, slides = brief_deck.build_deck(spec, keyed, syn, work)
+        title = spec.get("title") or syn.get("title") or "Veckoorientering"
+        print(f"  Presentation: {slides} slides, {len(data) // 1024} kB")
+        return data, slides, title, syn
     meta = {"made": datetime.now().strftime("%Y-%m-%d %H:%M"), "model": model}
     lv = [0, 0, 0]
     steps = (P1, P2, P3)
@@ -693,14 +704,20 @@ def mail(to, spec, pdf, title, syn) -> str:
     if not all([host, port, user, pw, sender]):
         return "e-post är inte inställd"
     msg = EmailMessage()
-    msg["Subject"] = f"Hotmonitor veckoorientering {period_sv(spec['from'], spec['to'])}: {title}"
+    deck = spec.get("format") == "pptx"
+    msg["Subject"] = f"Hotmonitor {'presentation' if deck else 'veckoorientering'} {period_sv(spec['from'], spec['to'])}: {title}"
     msg["From"] = sender
     msg["To"] = to
     msg["Auto-Submitted"] = "auto-generated"
-    msg.set_content(f"{title}\n\nSlutsats: {syn['bluf']}\n\nHela orienteringen, med källor och länkar, finns i den bifogade PDF:en "
-                    f"(högst tre sidor). Den finns också i appen under Mer, Veckoorientering.\n\nHotmonitor")
-    msg.add_attachment(pdf, maintype="application", subtype="pdf",
-                       filename=f"Hotmonitor-veckoorientering-{spec['from']}-{spec['to']}.pdf")
+    what = "den bifogade presentationen" if deck else "den bifogade PDF:en (högst tre sidor)"
+    msg.set_content(f"{title}\n\nSlutsats: {syn['bluf']}\n\nHela orienteringen, med källor och länkar, finns i {what}. "
+                    f"Skapa en egen i appen under Mer.\n\nHotmonitor")
+    if deck:
+        msg.add_attachment(pdf, maintype="application", subtype=PPTX_TYPE.split("/")[1],
+                           filename=f"Hotmonitor-presentation-{spec['from']}-{spec['to']}.pptx")
+    else:
+        msg.add_attachment(pdf, maintype="application", subtype="pdf",
+                           filename=f"Hotmonitor-veckoorientering-{spec['from']}-{spec['to']}.pdf")
     try:
         mailer._smtp_send(host, port, user, pw, msg)
         print(f"  Mailed to {masked(to)}")
@@ -720,7 +737,8 @@ def run(brief_id: str) -> int:
     try:
         with tempfile.TemporaryDirectory() as tmp:
             pdf, pages, title, syn = build(spec, Path(tmp))
-        _call("PUT", f"/api/ingest/brief/{brief_id}", pdf, content_type="application/pdf", headers={"X-Pages": str(pages)})
+        _call("PUT", f"/api/ingest/brief/{brief_id}", pdf, content_type=PPTX_TYPE if spec.get("format") == "pptx" else "application/pdf",
+              headers={"X-Pages": str(pages)})
         update = {"title": title}
         if b.get("mail") and b.get("mail_to"):
             why = mail(b["mail_to"], spec, pdf, title, syn)
@@ -750,6 +768,7 @@ def check(period: str, out: Path) -> int:
     counts = {k: len(v) for k, v in src["sections"].items() if isinstance(v, list)}
     print(f"  Source {frm} - {to}: {src.get('reports')} reports; {counts}")
     spec = {"from": frm, "to": to, "audience": "egen", "title": "", "question": "", "focus": [], "mail": False,
+            "format": "pptx" if out.suffix == ".pptx" else "pdf",
             "courses_changed": src.get("courses_changed") or "", "incidents_before": src.get("incidents_before"), "sections": {}}
     for key, (mode, image) in DEFAULT_MODES.items():
         items = src["sections"].get(key) or []
@@ -759,7 +778,7 @@ def check(period: str, out: Path) -> int:
         pdf, pages, title, _ = build(spec, Path(tmp))
     out.write_bytes(pdf)
     print(f"  {out}: {pages} pages, {len(pdf) // 1024} kB, {title}")
-    return 0 if pages <= MAX_PAGES else 1
+    return 0 if spec["format"] == "pptx" or pages <= MAX_PAGES else 1
 
 
 if __name__ == "__main__":
@@ -768,6 +787,7 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["--sample"]:
         spec = json.loads((ROOT / "tests" / "fixtures" / "brief_sample.json").read_text())
         out = Path(sys.argv[2] if len(sys.argv) > 2 else "brief_sample.pdf")
+        spec["format"] = "pptx" if out.suffix == ".pptx" else "pdf"
         with tempfile.TemporaryDirectory() as tmp:
             pdf, pages, title, _ = build(spec, Path(tmp))
         out.write_bytes(pdf)

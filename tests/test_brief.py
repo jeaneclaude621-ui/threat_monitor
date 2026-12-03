@@ -55,3 +55,28 @@ def test_text_is_escaped():
     keyed = brief.keyed_items(spec)
     doc, _ = brief.render(spec, keyed, brief.fallback_synthesis(spec, keyed), brief.P1[0], brief.P2[0], brief.P3[0], {"made": "x"})
     assert "<img src=x" not in doc
+
+
+def test_presentation_from_sample(tmp_path, monkeypatch):
+    """Version 3.62: the same choices as a .pptx; sources numbered, Russian posts not among them."""
+    import json
+    import zipfile
+    import io
+    import shutil
+    import pytest
+    import brief
+    try:
+        brief.chrome()
+    except RuntimeError:
+        pytest.skip("no Chrome for the map")
+    monkeypatch.setenv("BRIEF_NO_MODEL", "1")
+    spec = json.loads((brief.ROOT / "tests" / "fixtures" / "brief_sample.json").read_text())
+    spec["format"] = "pptx"
+    data, slides, title, _ = brief.build(spec, tmp_path)
+    assert data[:4] == b"PK\x03\x04" and 6 <= slides <= 9
+    z = zipfile.ZipFile(io.BytesIO(data))
+    xml = "".join(z.read(n).decode("utf-8", "ignore") for n in z.namelist() if n.startswith("ppt/slides/slide"))
+    rels = "".join(z.read(n).decode("utf-8", "ignore") for n in z.namelist() if n.startswith("ppt/slides/_rels/"))
+    assert "Källor" in xml and "[1]" in xml
+    assert "t.me/example" in rels           # the quoted post is linked ...
+    assert "t.me" not in xml.split("Källor")[-1].split("Ryska inlägg")[0]   # ... but not listed as a source

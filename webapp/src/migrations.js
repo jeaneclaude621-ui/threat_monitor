@@ -83,5 +83,9 @@ export const MIGRATIONS = [
  {
   "name": "0021_brief_mail_to.sql",
   "sql": "-- Version 3.61: where the brief is mailed (any address, also for guests),\n-- cleared once the mail is sent; mail_hash (SHA-256 of the address) keeps\n-- the per-address limit without keeping the address.\nALTER TABLE briefs ADD COLUMN mail_to TEXT;\nALTER TABLE briefs ADD COLUMN mail_hash TEXT;\n"
+ },
+ {
+  "name": "0022_brief_format.sql",
+  "sql": "-- Version 3.62: a brief is a PDF report or a presentation (.pptx); the file\n-- is in the same `pdf` column either way.\nALTER TABLE briefs ADD COLUMN format TEXT;\n"
  }
 ];

@@ -500,7 +500,7 @@ class Handler(SimpleHTTPRequestHandler):
             bid = str(uuid.uuid4())
             BRIEFS[bid] = {"id": bid, "created_at": now(), "period_from": body.get("from"), "period_to": body.get("to"), "title": None,
                            "status": "queued", "error": None, "mail": bool(body.get("mail")), "mailed_at": None, "pages": None,
-                           "finished_at": None, "polls": 0}
+                           "finished_at": None, "polls": 0, "format": "pptx" if body.get("format") == "pptx" else "pdf"}
             return self._json(201, {"id": bid, "status": "queued"})
         if path == "/api/me/device":
             body = self._body() or {}
