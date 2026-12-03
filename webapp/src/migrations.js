@@ -79,5 +79,9 @@ export const MIGRATIONS = [
  {
   "name": "0020_ru_brief.sql",
   "sql": "-- Version 3.60: the longer summary of the Russian side (src/trends.py,\n-- ru_brief): the summary, 3-5 narratives and quoted examples, as JSON.\nALTER TABLE trend_summaries ADD COLUMN ru_brief TEXT;\n"
+ },
+ {
+  "name": "0021_brief_mail_to.sql",
+  "sql": "-- Version 3.61: where the brief is mailed (any address, also for guests),\n-- cleared once the mail is sent; mail_hash (SHA-256 of the address) keeps\n-- the per-address limit without keeping the address.\nALTER TABLE briefs ADD COLUMN mail_to TEXT;\nALTER TABLE briefs ADD COLUMN mail_hash TEXT;\n"
  }
 ];

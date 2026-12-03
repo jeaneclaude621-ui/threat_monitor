@@ -135,9 +135,25 @@ p { margin: 0; }
 .hero-brief:active { transform: translateY(1px); box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
 .hero-brief:focus-visible { outline: 2px solid var(--hero-ink); outline-offset: 2px; }
 .hero-brief-ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
-.day-brief-index { font-weight: 600; margin: 4px 0; }
-.day-brief-sec { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
-.day-brief-sec p { margin: 0; line-height: 1.45; }
+/* Version 3.61: Dagens brief, easier to read: a head that stays, the index
+   line in a dark band, coloured section headings and roomy items. */
+.sheet-body:has(.db-head) { padding-top: 0; }
+.db-head { position: sticky; top: 0; z-index: 2; margin: 0 -20px; padding: 14px 20px 10px; background: var(--card);
+  border-bottom: 1px solid var(--line-2); display: flex; align-items: center; gap: 10px; }
+.db-head > div { flex: 1; min-width: 0; }
+.db-kicker { font-size: 12px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--amber); }
+.db-title { font-family: var(--serif); font-size: 22px; font-weight: 600; margin: 2px 0 0; line-height: 1.15; }
+.db-close { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--tap-line); background: var(--card);
+  color: var(--ink); font-size: 18px; line-height: 1; cursor: pointer; }
+.db-index { margin: 4px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--hero); color: var(--hero-ink);
+  font-weight: 600; font-size: 15px; line-height: 1.4; }
+.db-top { margin: 0; font-family: var(--serif); font-size: 19px; line-height: 1.45; }
+.db-sec { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line-2); }
+.db-sec h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; color: var(--amber); letter-spacing: 0; }
+.db-sec h3::before { content: ''; width: 4px; height: 18px; border-radius: 2px; background: var(--amber); flex: none; }
+.db-sec ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.db-sec li { font-size: 16px; line-height: 1.5; padding-left: 12px; }
+.db-sec li b { display: block; font-size: 14px; color: var(--ink); margin-bottom: 1px; }
 .hero-value small { font-size: 14px; color: var(--hero-muted); font-weight: 500; }
 .hero-sub { font-size: 12px; color: var(--hero-soft); margin-top: 2px; }
 .scale { position: relative; height: 6px; border-radius: 3px; background: var(--hero-track); }
@@ -487,7 +503,7 @@ a.tl-what { color: var(--link); }
 /* Bottom sheet (native dialog) */
 dialog.sheet {
   margin: auto auto 0; width: 100%; max-width: 560px; border: none; padding: 0; border-radius: 20px 20px 0 0;
-  background: var(--card); color: var(--ink); max-height: 90vh;
+  background: var(--card); color: var(--ink); max-height: 90vh; max-height: 90dvh;   /* dvh: the visible height on phones */
 }
 dialog.sheet::backdrop { background: rgba(15, 21, 38, 0.5); }
 .sheet-body { padding: 20px 20px calc(env(safe-area-inset-bottom) + 20px); display: flex; flex-direction: column; gap: 12px; }
@@ -1321,16 +1337,26 @@ span.feat-glow { min-height: 22px; padding: 0 9px; font-size: 12px; }
 .brief .field input, .brief .field textarea { font: inherit; font-size: 16px; font-weight: 400; color: var(--ink); padding: 10px 12px; border-radius: 12px;
   border: 1.5px solid var(--tap-line); background: var(--card); min-width: 0; width: 100%; box-sizing: border-box; }
 .brief .field textarea { resize: vertical; min-height: 64px; }
-.brief-nav { display: flex; justify-content: space-between; gap: 10px; }
-.brief-nav .btn { min-width: 0; }
-.brief-nav .btn.primary { flex: 1; max-width: 340px; margin-left: auto; }
+.brief-stepper { display: flex; flex-direction: column; gap: 8px; }
+.brief-bar { height: 4px; border-radius: 2px; background: var(--tap-line); overflow: hidden; }
+.brief-bar span { display: block; height: 100%; background: var(--amber); border-radius: 2px; transition: width .25s ease; }
+/* Version 3.61: the buttons stay in reach at the bottom of the screen, side by side. */
+.brief-nav { position: sticky; bottom: 0; z-index: 5; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px;
+  padding: 10px 0 calc(env(safe-area-inset-bottom) + 10px); background: var(--bg); border-top: 1px solid var(--line-2); }
+.brief-nav .btn { min-width: 0; min-height: 48px; }
+.brief-nav .btn.primary { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1.15; }
+.brief-nav .btn .lbl { font-weight: 700; }
+.brief-nav .btn .sub { font-size: 12px; font-weight: 500; opacity: .85; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brief-deliver { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
 .brief-progress { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
 .brief-progress b { color: var(--ink); }
 .brief-dots { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
-.brief-dots span { height: 5px; border-radius: 3px; background: var(--tap-line); }
-.brief-dots span.fok { background: var(--amber); }
-.brief-dots span.off { background: var(--line); }
-.brief-dots span.on { outline: 2px solid var(--ink); outline-offset: 1px; }
+.brief-dots button { height: 18px; padding: 0; border: 0; background: none; cursor: pointer; position: relative; }
+.brief-dots button::after { content: ''; position: absolute; left: 0; right: 0; top: 6px; height: 6px; border-radius: 3px; background: var(--tap-line); }
+.brief-dots button.done::after { background: var(--ink); opacity: .55; }
+.brief-dots button.on::after { background: var(--amber); top: 4px; height: 10px; }
+.brief-dots button.off::after { background: transparent; box-shadow: inset 0 0 0 1.5px var(--tap-line); }
+.brief-dots button.off.done::after { box-shadow: inset 0 0 0 1.5px var(--ink); }
 .seg .seg-fokus[aria-pressed="true"] { background: var(--amber); color: #fff; }
 .brief-items { display: flex; flex-direction: column; overflow: hidden; }
 .brief-items-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 12px; font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--line); }

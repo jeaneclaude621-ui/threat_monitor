@@ -1459,19 +1459,25 @@ function heroCard(r) {
 
 // Version 3.60: the Super Executive that is mailed every morning, one tap
 // from the index: a small chip right of "/10" that opens it in a sheet.
+function sentenceCase(t) {
+  const s = String(t || '').trim();
+  return s === s.toUpperCase() ? s.charAt(0) + s.slice(1).toLowerCase() : s;
+}
 function dayBriefButton(r) {
   const ex = r.executive_sv;
   if (!ex || !(ex.top || ex.index_line || (ex.sections || []).length)) return null;
   return h('button', { class: 'hero-brief', type: 'button', 'aria-label': 'Dagens brief, kort om allt', title: 'Dagens brief',
     onclick: () => openSheet((close) => frag(
-      h('div', { class: 'kicker' }, `Dagens brief · ${dateShort(r.date)}`),
-      h('h2', { class: 'title-m', tabindex: '-1', autofocus: true }, 'Super Executive'),
-      ex.index_line ? h('p', { class: 'day-brief-index' }, ex.index_line) : null,
-      ex.top ? h('p', { class: 'body-serif' }, ex.top) : null,
-      (ex.sections || []).map((sec) => h('div', { class: 'day-brief-sec' },
-        h('h3', { class: 'kicker' }, sec.heading),
-        (sec.items || []).map((it) => h('p', null,
-          it.label ? h('b', null, `${it.label}${/[:)]$/.test(it.label) ? '' : ':'} `) : null, it.text)))),
+      h('div', { class: 'db-head' },
+        h('div', null, h('div', { class: 'db-kicker' }, `Dagens brief · ${dateShort(r.date)}`),
+          h('h2', { class: 'db-title', tabindex: '-1', autofocus: true }, 'Super Executive')),
+        h('button', { class: 'db-close', type: 'button', 'aria-label': 'Stäng', onclick: close }, '✕')),
+      ex.index_line ? h('p', { class: 'db-index' }, ex.index_line) : null,
+      ex.top ? h('p', { class: 'db-top' }, ex.top) : null,
+      (ex.sections || []).map((sec) => h('section', { class: 'db-sec' },
+        h('h3', null, sentenceCase(sec.heading)),
+        h('ul', null, (sec.items || []).map((it) => h('li', null,
+          it.label ? h('b', null, String(it.label).replace(/:$/, '')) : null, it.text))))),
       h('p', { class: 'small muted' }, 'Samma sammanfattning som mejlas varje morgon.'),
       h('div', { class: 'sheet-actions' }, h('button', { class: 'btn', type: 'button', onclick: close }, 'Stäng'))), { label: 'Dagens brief' }) },
     icon(['M3 2.5h7l3 3v8H3z', 'M10 2.5v3h3', 'M5.5 8h5', 'M5.5 10.5h5'], 'hero-brief-ic'),
@@ -2414,8 +2420,16 @@ function briefTemplate() {
 function saveBriefTemplate(b) {
   const sec = {};
   for (const [k, v] of Object.entries(b.sec)) sec[k] = { mode: v.mode, image: v.image, articles: v.articles };
-  try { localStorage.setItem(BRIEF_KEY, JSON.stringify({ audience: b.audience, focus: b.focus, sec, mail: b.mail })); } catch { /* private mode */ }
+  try { localStorage.setItem(BRIEF_KEY, JSON.stringify({ audience: b.audience, focus: b.focus, sec, deliver: b.deliver })); } catch { /* private mode */ }
+  // Version 3.61: the address is kept on this device only, and only if asked.
+  try {
+    if (b.remember && b.mailTo && b.deliver !== 'download') localStorage.setItem(BRIEF_MAIL_KEY, b.mailTo);
+    else if (!b.remember) localStorage.removeItem(BRIEF_MAIL_KEY);
+  } catch { /* private mode */ }
 }
+const BRIEF_MAIL_KEY = 'hm.briefMail';
+function rememberedMail() { try { return localStorage.getItem(BRIEF_MAIL_KEY) || ''; } catch { return ''; } }
+const BRIEF_DELIVER = [['download', 'Ladda ner'], ['mail', 'Maila'], ['both', 'Båda']];
 
 let briefState = null;
 function newBrief() {
@@ -2428,7 +2442,9 @@ function newBrief() {
   }
   return {
     step: 0, from, to, audience: t.audience || 'egen', focus: Array.isArray(t.focus) ? t.focus.slice(0, 3) : [],
-    question: '', title: '', mail: !!t.mail, sec, picked: {}, source: null, sourceKey: '', secIdx: 0, created: null, error: '',
+    question: '', title: '', sec, picked: {}, source: null, sourceKey: '', secIdx: 0, created: null, error: '',
+    deliver: ['download', 'mail', 'both'].includes(t.deliver) ? t.deliver : t.mail ? 'both' : 'download',
+    mailTo: rememberedMail() || (store.me && store.me.email) || '', remember: !!rememberedMail(),
   };
 }
 
@@ -2466,12 +2482,7 @@ async function viewBrief() {
   const head = h('header', { class: 'page-head' }, h('div', null,
     h('div', { class: 'kicker amber' }, 'Riktad underrättelseorientering'),
     h('h1', { class: 'title-l' }, 'Veckoorientering')));
-  if (isGuest() || !store.me || !store.me.email) {
-    return frag(backLink('#/', 'Idag'), head,
-      h('p', { class: 'hint' }, 'Välj period, fokus och vad som ska med, och få en PDF på högst tre sidor med källor och länkar.'),
-      emptyState('Veckoorienteringen kräver ett konto, eftersom den skrivs med en språkmodell och kan mailas.',
-        h('a', { class: 'btn primary', href: '/login' }, 'Logga in')));
-  }
+  // Version 3.61: open to guests too; they type the address to mail to.
   if (!briefState) briefState = newBrief();
   const box = h('div', { class: 'brief' });
   const draw = () => {
@@ -2484,16 +2495,23 @@ async function viewBrief() {
 }
 
 function briefStepper(b) {
-  return h('ol', { class: 'brief-steps', 'aria-label': 'Steg' }, BRIEF_STEPS.map((label, i) =>
-    h('li', { class: i < b.step ? 'done' : i === b.step ? 'on' : null, 'aria-current': i === b.step ? 'step' : null },
-      h('span', { class: 'n' }, String(i + 1)), h('span', { class: 'l' }, label))));
+  // Version 3.61: a bar under the steps that also moves through the ten
+  // sections of step 3, so it never looks stuck.
+  const within = b.step === 2 ? b.secIdx / BRIEF_SECTIONS.length : 0;
+  const pct = Math.min(100, ((b.step + within) / (BRIEF_STEPS.length - 1)) * 100);
+  return h('div', { class: 'brief-stepper' },
+    h('div', { class: 'brief-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(pct)),
+      'aria-label': 'Hur långt du har kommit' }, h('span', { style: `width:${pct}%` })),
+    h('ol', { class: 'brief-steps', 'aria-label': 'Steg' }, BRIEF_STEPS.map((label, i) =>
+      h('li', { class: i < b.step ? 'done' : i === b.step ? 'on' : null, 'aria-current': i === b.step ? 'step' : null },
+        h('span', { class: 'n' }, i < b.step ? '✓' : String(i + 1)), h('span', { class: 'l' }, label)))));
 }
 
 function briefNav(b, draw, { back = true, next, nextLabel, disabled = false }) {
   const go = (d) => () => { b.step += d; b.error = ''; draw(); window.scrollTo(0, 0); };
   return h('div', { class: 'brief-nav' },
     back ? h('button', { class: 'btn', type: 'button', onclick: go(-1) }, 'Tillbaka') : h('span'),
-    h('button', { class: 'btn primary', type: 'button', disabled, onclick: next || go(1) }, nextLabel || 'Nästa'));
+    h('button', { class: 'btn primary', type: 'button', disabled, onclick: next || go(1) }, h('span', { class: 'lbl' }, nextLabel || 'Nästa')));
 }
 
 function briefBody(b, draw) {
@@ -2505,12 +2523,32 @@ function briefBody(b, draw) {
 }
 
 function briefPeriod(b, draw) {
+  // Version 3.61: a date change updates the hint and the button in place.
+  // Redrawing on change replaced the button under the finger, so the first
+  // tap on Nästa after picking a date was lost.
+  const spanOf = () => Math.round((Date.parse(b.to) - Date.parse(b.from)) / 86400000) + 1;
+  const isBad = () => { const n = spanOf(); return !b.from || !b.to || !(n >= 1 && n <= 31); };
+  const hintEl = h('p', null);
+  const paintHint = () => {
+    const n = spanOf();
+    hintEl.className = isBad() ? 'notice err' : 'hint';
+    hintEl.textContent = isBad() ? 'Välj en period på 1 till 31 dagar.' : `${n} ${n === 1 ? 'dag' : 'dagar'}.`;
+    const btn = navEl.querySelector('.btn.primary');
+    if (btn && !btn.dataset.busy) btn.disabled = isBad();
+    for (const c of chipsEl.querySelectorAll('button')) c.setAttribute('aria-pressed', String(c.dataset.f === b.from && c.dataset.t === b.to));
+  };
   const dateInput = (key, label) => h('label', { class: 'field' }, h('span', null, label),
-    h('input', { type: 'date', value: b[key], max: daysAgo(0), onchange: (e) => { b[key] = e.target.value; draw(); } }));
-  const span = Math.round((Date.parse(b.to) - Date.parse(b.from)) / 86400000) + 1;
-  const bad = !b.from || !b.to || span < 1 || span > 31;
+    h('input', { type: 'date', value: b[key], max: daysAgo(0), oninput: (e) => { b[key] = e.target.value; paintHint(); }, onchange: (e) => { b[key] = e.target.value; paintHint(); } }));
+  const bad = isBad();
+  const fromIn = dateInput('from', 'Från'); const toIn = dateInput('to', 'Till');
+  const chipsEl = h('div', { class: 'chips' }, BRIEF_PERIODS.map(([label, fn]) => {
+    const [f, t] = fn();
+    return h('button', { type: 'button', class: 'chip big', 'data-f': f, 'data-t': t, 'aria-pressed': String(b.from === f && b.to === t),
+      onclick: () => { b.from = f; b.to = t; fromIn.querySelector('input').value = f; toIn.querySelector('input').value = t; paintHint(); } }, label);
+  }));
+  const navEl = briefNav(b, draw, { back: false, disabled: bad, nextLabel: 'Nästa: fokus', next: nextStep() });
   const past = h('div', { class: 'brief-past' });
-  listBriefs().then((rows) => {
+  if (!isGuest()) listBriefs().then((rows) => {
     if (!rows.length) return;
     past.replaceChildren(h('h2', { class: 'title-m' }, 'Tidigare orienteringar'),
       h('div', { class: 'card list' }, rows.map((r) => briefRow(r))));
@@ -2518,23 +2556,24 @@ function briefPeriod(b, draw) {
   return frag(
     h('section', { class: 'card card-pad brief-card' },
       h('h2', { class: 'title-m' }, '1. Period och mottagare'),
-      h('div', { class: 'chips' }, BRIEF_PERIODS.map(([label, fn]) => {
-        const [f, t] = fn();
-        return h('button', { type: 'button', class: 'chip big', 'aria-pressed': String(b.from === f && b.to === t), onclick: () => { b.from = f; b.to = t; draw(); } }, label);
-      })),
-      h('div', { class: 'brief-dates' }, dateInput('from', 'Från'), dateInput('to', 'Till')),
-      bad ? h('p', { class: 'notice err' }, 'Välj en period på 1 till 31 dagar.') : h('p', { class: 'hint' }, `${span} ${span === 1 ? 'dag' : 'dagar'}.`),
+      chipsEl,
+      h('div', { class: 'brief-dates' }, fromIn, toIn),
+      hintEl,
       h('div', { class: 'field' }, h('span', null, 'Till vem'),
         h('div', { class: 'seg' }, AUDIENCES.map(([id, label]) => h('button', { type: 'button', 'aria-pressed': String(b.audience === id), onclick: () => { b.audience = id; draw(); } }, label)))),
       h('p', { class: 'hint' }, b.audience === 'ledning' ? 'Kortare, slutsatser först, bara det som påverkar beslut.' : b.audience === 'grupp' ? 'Något mer detalj om händelser och indikatorer.' : 'Fullständig men kort.')),
     b.error ? h('p', { class: 'notice err' }, b.error) : null,
-    briefNav(b, draw, {
-      back: false, disabled: bad, nextLabel: 'Nästa: fokus',
-      next: async (e) => {
+    navEl,
+    past);
+  function nextStep() {
+    return async (e) => {
+        const btn = e.currentTarget;
+        if (isBad() || btn.dataset.busy) return;
         const key = `${b.from}:${b.to}`;
         if (b.sourceKey !== key) {
-          e.target.disabled = true;
-          e.target.textContent = 'Hämtar underlaget…';
+          btn.dataset.busy = '1';
+          btn.disabled = true;
+          btn.textContent = 'Hämtar underlaget…';
           try {
             b.source = await briefSource(b.from, b.to);
             b.sourceKey = key;
@@ -2547,9 +2586,8 @@ function briefPeriod(b, draw) {
           }
         }
         b.step = 1; b.error = ''; draw(); window.scrollTo(0, 0);
-      },
-    }),
-    past);
+    };
+  }
 }
 
 function briefFocus(b, draw) {
@@ -2593,8 +2631,11 @@ function briefSectionsStep(b, draw) {
     h('div', { class: 'brief-progress' },
       h('span', null, `Avsnitt ${b.secIdx + 1} av ${secs.length}`),
       h('span', null, h('b', null, String(chosenTotal)), ' poster valda')),
-    h('div', { class: 'brief-dots', 'aria-hidden': 'true' }, secs.map((x, i) => h('span', {
-      class: `${i === b.secIdx ? 'on' : ''} ${b.sec[x.key].mode === 'ut' ? 'off' : b.sec[x.key].mode === 'fokus' ? 'fok' : ''}`,
+    // Version 3.61: the dots fill as you go and take you to a section.
+    h('div', { class: 'brief-dots' }, secs.map((x, i) => h('button', {
+      type: 'button', 'aria-label': `Avsnitt ${i + 1}: ${x.label}`, 'aria-current': i === b.secIdx ? 'step' : null, title: x.label,
+      class: `${i < b.secIdx ? 'done' : ''} ${i === b.secIdx ? 'on' : ''} ${b.sec[x.key].mode === 'ut' ? 'off' : b.sec[x.key].mode === 'fokus' ? 'fok' : ''}`,
+      onclick: () => { b.secIdx = i; draw(); window.scrollTo(0, 0); },
     }))),
     h('section', { class: 'card card-pad brief-card' },
       h('div', { class: 'kicker' }, `Sida ${s.page} i PDF:en`),
@@ -2633,7 +2674,9 @@ function briefSectionsStep(b, draw) {
     !list.length ? h('p', { class: 'hint' }, 'Inget i det här avsnittet under perioden.') : null,
     h('div', { class: 'brief-nav' },
       h('button', { class: 'btn', type: 'button', onclick: move(-1) }, 'Tillbaka'),
-      h('button', { class: 'btn primary', type: 'button', onclick: move(1) }, b.secIdx + 1 < secs.length ? `Nästa: ${secs[b.secIdx + 1].label}` : 'Nästa: granska')));
+      h('button', { class: 'btn primary', type: 'button', onclick: move(1) },
+        h('span', { class: 'lbl' }, b.secIdx + 1 < secs.length ? 'Nästa' : 'Nästa: granska'),
+        b.secIdx + 1 < secs.length ? h('span', { class: 'sub' }, secs[b.secIdx + 1].label) : null)));
 }
 
 function briefSpec(b) {
@@ -2647,7 +2690,7 @@ function briefSpec(b) {
   }
   const focus = b.focus.map((id) => (FOCUS_AREAS.find((a) => a.id === id) || {}).label).filter(Boolean);
   return {
-    from: b.from, to: b.to, audience: b.audience, title: b.title.trim(), question: b.question.trim(), focus, mail: b.mail, sections,
+    from: b.from, to: b.to, audience: b.audience, title: b.title.trim(), question: b.question.trim(), focus, mail: b.deliver !== 'download', sections,
     courses_changed: (b.source && b.source.courses_changed) || '', incidents_before: b.source ? b.source.incidents_before : null,
   };
 }
@@ -2682,19 +2725,24 @@ function briefReview(b, draw) {
           `Källor: omkring ${refs.size} originalartiklar med länk, numrerade [1], [2] …`,
           'Metod och märkning: öppna källor, AI-sammanställd'])),
       tight ? h('p', { class: 'notice' }, `Du har valt ${p2items} poster till sida 2. Får inte allt plats kortas texterna först och sedan antalet poster, fokus behålls längst. Resten nämns som "fler i appen".`) : null,
-      h('label', { class: 'brief-check' },
-        h('input', { type: 'checkbox', checked: b.mail, onchange: (e) => { b.mail = e.target.checked; } }),
-        h('span', null, `Maila PDF:en till mig (${store.me.email})`))),
+      briefDelivery(b, draw)),
     none ? h('p', { class: 'notice err' }, 'Inget är valt. Gå tillbaka och välj minst ett avsnitt.') : null,
     b.error ? h('p', { class: 'notice err' }, b.error) : null,
     h('div', { class: 'brief-nav' },
       h('button', { class: 'btn', type: 'button', onclick: () => { b.step = 2; b.secIdx = BRIEF_SECTIONS.length - 1; draw(); } }, 'Tillbaka'),
       h('button', {
         class: 'btn primary', type: 'button', disabled: none, onclick: async (e) => {
-          e.target.disabled = true;
-          e.target.textContent = 'Skickar…';
+          const btn = e.currentTarget;
+          const wantsMail = b.deliver !== 'download';
+          b.mailTo = (b.mailTo || '').trim();
+          if (wantsMail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(b.mailTo)) {
+            b.error = 'Skriv e-postadressen PDF:en ska till, eller välj Ladda ner.';
+            draw(); return;
+          }
+          btn.disabled = true;
+          btn.textContent = 'Skickar…';
           try {
-            const r = await createBrief(briefSpec(b));
+            const r = await createBrief({ ...briefSpec(b), mail_to: wantsMail ? b.mailTo : undefined });
             saveBriefTemplate(b);
             b.created = { id: r.id, status: r.status || 'queued' };
             b.step = 4; b.error = '';
@@ -2705,6 +2753,27 @@ function briefReview(b, draw) {
           draw(); window.scrollTo(0, 0);
         },
       }, 'Skapa PDF')));
+}
+
+// Version 3.61: download, mail or both. A guest types the address; it can be
+// remembered on this device, and an account keeps it for good (only the address).
+function briefDelivery(b, draw) {
+  const wantsMail = b.deliver !== 'download';
+  const own = !isGuest() && store.me && store.me.email;
+  return h('div', { class: 'brief-deliver' },
+    h('div', { class: 'field' }, h('span', null, 'Hur vill du få PDF:en?'),
+      h('div', { class: 'seg', role: 'group', 'aria-label': 'Leverans' }, BRIEF_DELIVER.map(([id, label]) =>
+        h('button', { type: 'button', 'aria-pressed': String(b.deliver === id), onclick: () => { b.deliver = id; b.error = ''; draw(); } }, label)))),
+    wantsMail ? h('label', { class: 'field' }, h('span', null, 'Maila till'),
+      h('input', { type: 'email', inputmode: 'email', autocomplete: 'email', placeholder: 'namn@exempel.se', value: b.mailTo || '',
+        oninput: (e) => { b.mailTo = e.target.value; if (b.error) { b.error = ''; const n = e.target.closest('.brief').querySelector('.notice.err'); if (n) n.remove(); } } })) : null,
+    wantsMail && !own ? h('label', { class: 'brief-check' },
+      h('input', { type: 'checkbox', checked: b.remember, onchange: (e) => { b.remember = e.target.checked; } }),
+      h('span', null, 'Kom ihåg adressen på den här enheten')) : null,
+    wantsMail && !own ? h('p', { class: 'hint' }, 'Adressen används bara för att skicka PDF:en och raderas när mailet har gått. ',
+      'Vill du slippa skriva den? ', h('a', { href: '/login' }, 'Registrera dig'),
+      ': logga in med adressen och be om ett konto. Då sparas bara din e-postadress, inget annat.') : null,
+    wantsMail && own ? h('p', { class: 'hint' }, 'Ditt kontos adress är ifylld. Du kan skriva en annan.') : null);
 }
 
 function briefPdfUrl(id) { return `/api/brief/${encodeURIComponent(id)}/pdf`; }
@@ -2731,7 +2800,8 @@ function briefResult(b, draw) {
         'Modellen skriver slutsatsen och PDF:en sätts ihop. Det tar oftast två till fyra minuter. Du kan lämna sidan; orienteringen sparas under Tidigare orienteringar.') : null,
       failed ? h('p', { class: 'notice err' }, c.error || 'Sammanställningen misslyckades.') : null,
       done && c.error ? h('p', { class: 'notice err' }, c.error) : null,
-      done && c.mailed_at ? h('p', { class: 'notice' }, `Mailad till ${store.me.email}.`) : null,
+      done && c.mailed_at ? h('p', { class: 'notice' }, `Mailad till ${b.mailTo}.`) : null,
+      done && b.deliver === 'mail' && !c.mailed_at && !c.error ? h('p', { class: 'hint' }, 'Mailet skickas …') : null,
       done ? h('div', { class: 'btn-row' },
         h('a', { class: 'btn primary', href: briefPdfUrl(c.id), target: '_blank', rel: 'noopener' }, 'Öppna PDF'),
         h('a', { class: 'btn', href: briefPdfUrl(c.id), download: `Hotmonitor-veckoorientering-${b.from}-${b.to}.pdf` }, 'Ladda ner')) : null,
@@ -2747,9 +2817,11 @@ function briefResult(b, draw) {
       Object.assign(c, await getBrief(c.id));
     } catch { /* try again */ }
     paint();
-    if (c.status === 'queued' || c.status === 'running') setTimeout(poll, 6000);
+    // The mail goes after the PDF is stored: keep asking a little longer.
+    const mailPending = c.status === 'done' && b.deliver !== 'download' && !c.mailed_at && !c.error && (c.mailPolls = (c.mailPolls || 0) + 1) < 10;
+    if (c.status === 'queued' || c.status === 'running' || mailPending) setTimeout(poll, 6000);
   };
-  if (c.status !== 'done' && c.status !== 'failed') setTimeout(poll, 4000);
+  if (c.status !== 'failed' && !(c.status === 'done' && (c.mailed_at || c.error || b.deliver === 'download'))) setTimeout(poll, 4000);
   return box;
 }
 
@@ -5760,6 +5832,11 @@ function runsSection(runs) {
 // What has changed, newest first. Added to by hand with each change worth
 // telling the admins about.
 const RELEASE_NOTES = [
+  ['2026-12-03', 'Veckoorienteringen för alla, och en lättläst Dagens brief', [
+    'Veckoorienteringen: välj om PDF:en ska laddas ner, mailas eller båda. Utan konto skriver du adressen; den raderas när mailet har gått och kan kommas ihåg på din enhet. Registrera dig om du vill slippa skriva den – då sparas bara e-postadressen.',
+    'Nästa-knappen ligger kvar längst ner och svarar på första trycket även direkt efter att du valt datum. Förloppsraden följer med genom avsnitten, och prickarna tar dig till ett avsnitt.',
+    'Dagens brief är lättare att läsa: färgade rubriker, indexraden i ett mörkt band och en rubrik som ligger kvar överst. Arket klipps inte längre av upptill på telefonen.',
+  ]],
   ['2026-12-03', 'Dagens brief och ryska narrativ', [
     'Längst till höger i hotindexrutan på Idag finns knappen Dagens brief. Den öppnar samma korta sammanfattning som mejlas varje morgon.',
     'Rutan med nya funktioner är infälld vid start. Fäll ut den för att läsa; sedan räknas de som lästa och rutan försvinner.',

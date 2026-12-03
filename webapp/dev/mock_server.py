@@ -322,6 +322,8 @@ class Handler(SimpleHTTPRequestHandler):
         if GUEST:
             if method == "GET" and (path in GUEST_PATHS or path.startswith("/api/reports/")):
                 return None
+            if path == "/api/brief" or path.startswith("/api/brief/"):   # Version 3.61: guests make briefs too
+                return None
             return self._json(401, {"error": "not authenticated"})
         if AUTH_DENIED or not user_of(EMAIL):
             return self._json(403, {"error": "not_allowed"})

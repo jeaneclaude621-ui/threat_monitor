@@ -28,6 +28,19 @@ const MAX_DAYS = 31;
 const MAX_SPEC_BYTES = 600 * 1024;
 const MAX_PDF_BYTES = 1900 * 1024;           // D1 keeps a row under 2 MB
 export const BRIEFS_PER_DAY = { reader: 5, admin: 15 };
+// Version 3.61: guests may make briefs too (no account): all guests together
+// at most GUEST_BRIEFS_PER_DAY a day, and one address gets at most
+// MAILS_PER_ADDRESS_PER_DAY mails a day, whoever asks.
+export const GUEST_BRIEFS_PER_DAY = 20;
+export const MAILS_PER_ADDRESS_PER_DAY = 3;
+const EMAIL_RE = /^[^\s@<>",;]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}$/;
+export const GUEST_OWNER = 'guest';
+const isGuest = (who) => !who || who.kind === 'guest';
+async function sha256(text) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+const mayRead = (row, who) => row && (row.email === GUEST_OWNER || (!isGuest(who) && (row.email === who.email || who.role === 'admin')));
 const STALE_MS = 25 * 60000;                  // a run that never reported back
 export const SECTION_KEYS = ['index', 'events', 'updates', 'assessment', 'courses', 'authorities', 'incidents', 'forces', 'strikes', 'narratives'];
 const MODES = new Set(['med', 'fokus', 'ut']);
@@ -328,14 +341,32 @@ export async function createBrief(env, who, body, dispatch) {
   const spec = cleanSpec(body);
   const data = JSON.stringify(spec);
   if (data.length > MAX_SPEC_BYTES) throw new BriefError(413, 'För mycket valt: välj färre poster.');
+  const guest = isGuest(who);
+  const owner = guest ? GUEST_OWNER : who.email;
+  // Where to mail: the address given, else the account's own. Kept only
+  // until the mail is sent (ingestBrief clears it), never in the spec.
+  let mailTo = null; let mailHash = null;
+  if (spec.mail) {
+    mailTo = (typeof body.mail_to === 'string' ? body.mail_to.trim().toLowerCase() : '') || (guest ? '' : String(who.email).toLowerCase());
+    if (!EMAIL_RE.test(mailTo)) throw new BriefError(400, 'Skriv en giltig e-postadress, eller välj att bara ladda ner.');
+    mailHash = await sha256(mailTo);
+  }
   const since = new Date(Date.now() - 86400000).toISOString();
-  const { n } = await env.DB.prepare('SELECT count(*) AS n FROM briefs WHERE email = ? AND created_at > ?').bind(who.email, since).first();
-  const cap = BRIEFS_PER_DAY[who.role] || BRIEFS_PER_DAY.reader;
-  if (n >= cap) throw new BriefError(429, `Du har skapat ${n} orienteringar det senaste dygnet; gränsen är ${cap}.`);
+  const { n } = await env.DB.prepare('SELECT count(*) AS n FROM briefs WHERE email = ? AND created_at > ?').bind(owner, since).first();
+  if (guest) {
+    if (n >= GUEST_BRIEFS_PER_DAY) throw new BriefError(429, 'Dagens gräns för orienteringar utan konto är nådd. Logga in, eller försök igen i morgon.');
+  } else {
+    const cap = BRIEFS_PER_DAY[who.role] || BRIEFS_PER_DAY.reader;
+    if (n >= cap) throw new BriefError(429, `Du har skapat ${n} orienteringar det senaste dygnet; gränsen är ${cap}.`);
+  }
+  if (mailHash) {
+    const { m } = await env.DB.prepare('SELECT count(*) AS m FROM briefs WHERE mail_hash = ? AND created_at > ?').bind(mailHash, since).first();
+    if (m >= MAILS_PER_ADDRESS_PER_DAY) throw new BriefError(429, `Adressen har redan fått ${m} orienteringar det senaste dygnet. Välj att ladda ner i stället.`);
+  }
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
-  await env.DB.prepare(`INSERT INTO briefs (id, email, created_at, period_from, period_to, title, status, spec, mail)
-    VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?)`).bind(id, who.email, now, spec.from, spec.to, spec.title || null, data, spec.mail ? 1 : 0).run();
+  await env.DB.prepare(`INSERT INTO briefs (id, email, created_at, period_from, period_to, title, status, spec, mail, mail_to, mail_hash)
+    VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?)`).bind(id, owner, now, spec.from, spec.to, spec.title || null, data, spec.mail ? 1 : 0, mailTo, mailHash).run();
   try {
     await dispatch(id);
   } catch (e) {
@@ -356,6 +387,7 @@ function shape(row) {
 }
 
 export async function listBriefs(env, who) {
+  if (isGuest(who)) return [];      // a guest's briefs are reached by their id only
   await ensureBriefTable(env);
   const { results } = await env.DB.prepare(`SELECT ${PUBLIC_COLS} FROM briefs WHERE email = ? ORDER BY created_at DESC LIMIT 20`).bind(who.email).all();
   return results.map(shape);
@@ -364,7 +396,7 @@ export async function listBriefs(env, who) {
 export async function getBrief(env, who, id) {
   await ensureBriefTable(env);
   const row = await env.DB.prepare(`SELECT ${PUBLIC_COLS}, email FROM briefs WHERE id = ?`).bind(id).first();
-  if (!row || (row.email !== who.email && who.role !== 'admin')) throw new BriefError(404, 'no such brief');
+  if (!mayRead(row, who)) throw new BriefError(404, 'no such brief');
   delete row.email;
   return shape(row);
 }
@@ -372,7 +404,7 @@ export async function getBrief(env, who, id) {
 export async function briefPdf(env, who, id) {
   await ensureBriefTable(env);
   const row = await env.DB.prepare('SELECT email, pdf, period_from, period_to FROM briefs WHERE id = ?').bind(id).first();
-  if (!row || (row.email !== who.email && who.role !== 'admin')) throw new BriefError(404, 'no such brief');
+  if (!mayRead(row, who)) throw new BriefError(404, 'no such brief');
   if (!row.pdf) throw new BriefError(404, 'the PDF is not ready');
   const bytes = row.pdf instanceof ArrayBuffer ? new Uint8Array(row.pdf) : new Uint8Array(row.pdf);
   return new Response(bytes, {
@@ -389,9 +421,10 @@ export async function briefPdf(env, who, id) {
 /** GET /api/export/brief/<id> (the job): the brief and who to mail. */
 export async function exportBrief(env, id) {
   await ensureBriefTable(env);
-  const row = await env.DB.prepare('SELECT id, email, created_at, spec, mail, status FROM briefs WHERE id = ?').bind(id).first();
+  const row = await env.DB.prepare('SELECT id, email, created_at, spec, mail, mail_to, status FROM briefs WHERE id = ?').bind(id).first();
   if (!row) throw new BriefError(404, 'no such brief');
-  return { id: row.id, email: row.email, created_at: row.created_at, mail: !!row.mail, status: row.status, spec: parse(row.spec, {}) };
+  const mailTo = row.mail_to || (row.email !== GUEST_OWNER ? row.email : null);
+  return { id: row.id, created_at: row.created_at, mail: !!row.mail && !!mailTo, mail_to: mailTo, status: row.status, spec: parse(row.spec, {}) };
 }
 
 /** PUT /api/ingest/brief/<id> (the job): status as JSON, or the PDF itself. */
@@ -419,6 +452,8 @@ export async function ingestBrief(env, request, id) {
   if (typeof b.title === 'string') { sets.push('title = ?'); args.push(clip(b.title, 140)); }
   if (b.mailed) { sets.push('mailed_at = ?'); args.push(now); }
   if (b.mail_error) { sets.push('error = ?'); args.push(clip(`Mailet kunde inte skickas: ${b.mail_error}`, 400)); }
+  // The address is only kept until the mail has gone (or never will).
+  if (b.mailed || b.mail_error || status === 'failed') sets.push('mail_to = NULL');
   if (!sets.length) throw new BriefError(400, 'nothing to change');
   await env.DB.prepare(`UPDATE briefs SET ${sets.join(', ')} WHERE id = ?`).bind(...args, id).run();
   return { ok: true };

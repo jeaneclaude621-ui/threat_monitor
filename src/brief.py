@@ -722,8 +722,8 @@ def run(brief_id: str) -> int:
             pdf, pages, title, syn = build(spec, Path(tmp))
         _call("PUT", f"/api/ingest/brief/{brief_id}", pdf, content_type="application/pdf", headers={"X-Pages": str(pages)})
         update = {"title": title}
-        if b.get("mail"):
-            why = mail(b["email"], spec, pdf, title, syn)
+        if b.get("mail") and b.get("mail_to"):
+            why = mail(b["mail_to"], spec, pdf, title, syn)
             update.update({"mailed": True} if not why else {"mail_error": why})
         _call("PUT", f"/api/ingest/brief/{brief_id}", update)
         print(f"  Brief done: {pages} pages, {len(pdf) // 1024} kB")

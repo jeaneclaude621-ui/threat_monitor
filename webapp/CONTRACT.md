@@ -1430,3 +1430,23 @@ A signed-in person (not a guest) builds a brief of at most three A4 pages for a 
   and each theme once (newest first), with up to three `quotes` {`quote_sv`, `quote`, `where`,
   `date`, `url`}. In the PDF the quotes stand as Russian claims with channel, date and link,
   never in the numbered source list.
+
+## Version 3.61: the weekly brief for guests, download or mail
+
+- With PUBLIC_READ on, guests reach `/api/brief*` (`guestBriefRoute`): POST needs the app's
+  Origin and counts against the guest write limit per IP. Guest briefs have owner `guest`;
+  all guests together make at most `GUEST_BRIEFS_PER_DAY` (20) a day; a guest's brief is read
+  by its id only, and `GET /api/brief` gives a guest `[]`.
+- POST `/api/brief` takes `mail_to` beside the spec (never in it). With `mail`, the address
+  is the one given, else the account's own; a guest must give one. Stored in
+  `briefs.mail_to` until the mail is sent or fails, then cleared; `mail_hash` (SHA-256)
+  limits one address to `MAILS_PER_ADDRESS_PER_DAY` (3) mails a day (migration 0021).
+- `/api/export/brief/<id>` returns `mail_to` (no longer the owner's address); `brief.py`
+  mails there.
+- The app: the review step asks Ladda ner, Maila or Båda. A guest's address can be kept in
+  localStorage (`hm.briefMail`) on that device only; "Registrera dig" leads to the login,
+  where asking for an account stores only the address.
+- The date fields no longer redraw the step on change (that ate the first tap on Nästa);
+  the nav sticks to the bottom; a bar under the steps moves through the ten sections.
+- Dagens brief: a sticky head with a close button, coloured section headings; sheets use
+  `90dvh` so their top is not cut off on phones.

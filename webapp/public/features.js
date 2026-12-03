@@ -17,8 +17,10 @@ export const AREAS = [
 ];
 
 export const FEATURES = [
+  { id: 'veckoorientering-gast', area: 'app', title: 'Veckoorienteringen: ladda ner eller maila, även utan konto', href: '#/veckorapport', added: '2026-12-03',
+    desc: 'Välj i sista steget om PDF:en ska laddas ner, mailas eller båda. Utan konto skriver du adressen; den kan kommas ihåg på enheten och raderas hos oss när mailet har gått. Registrera dig för att slippa skriva den; då sparas bara e-postadressen. Nästa-knappen ligger kvar längst ner och svarar på första trycket, och förloppsraden följer med genom avsnitten.', keywords: 'veckoorientering pdf mail ladda ner gäst utan konto registrera förlopp' },
   { id: 'dagens-brief', area: 'idag', title: 'Dagens brief i hotindexrutan', href: '#/', added: '2026-12-03',
-    desc: 'En knapp längst till höger i hotindexrutan på Idag öppnar Super Executive, samma korta sammanfattning som mejlas varje morgon: indexraden, det viktigaste och en mening per ämne.', keywords: 'dagens brief super executive sammanfattning mejl index kort om allt' },
+    desc: 'En knapp längst till höger i hotindexrutan på Idag öppnar Super Executive, samma korta sammanfattning som mejlas varje morgon: indexraden i ett mörkt band, det viktigaste, och färgade rubriker med en punkt per ämne. Rubriken ligger kvar överst när du skrollar.', keywords: 'dagens brief super executive sammanfattning mejl index kort om allt' },
   { id: 'nyheter-infallda', area: 'app', title: 'Nya funktioner fällda vid start', href: '#/', added: '2026-12-03',
     desc: 'Rutan med nya funktioner på Idag är infälld: tryck på den för att se dem. När du har öppnat den räknas de som lästa och rutan försvinner nästa gång.', keywords: 'nya funktioner nyheter infälld läst' },
   { id: 'ryskt-narrativ', area: 'narrativ', title: 'Större sammanfattning av ryska narrativ', href: '#/narrativ/ru', added: '2026-12-03',

@@ -213,7 +213,10 @@ async function route(req) {
   const guestOk = env.PUBLIC_READ === '1' && (method === 'GET' || method === 'HEAD') && isPublicPath(path);
   // Version 3.23: guests may also subscribe to push (the subscription is the key).
   const guestPost = env.PUBLIC_READ === '1' && method === 'POST' && GUEST_POST_PATHS.has(path);
+  // Version 3.61: guests may make a weekly brief too (no account needed).
+  const guestBrief = env.PUBLIC_READ === '1' && (path === '/api/brief' || path.startsWith('/api/brief/'));
   if (id.kind === 'invalid') {
+    if (guestBrief) return guestBriefRoute(req, path, method);
     if (guestOk) return guestRead(req, path);
     if (guestPost) return guestWrite(req, path);
     throw new HttpError(401, 'not authenticated', throttledReason(req, R.invalidJwt));
@@ -244,6 +247,7 @@ async function route(req) {
       return path === '/api/me' ? meWithoutAccount(env, id.email) : guestRead(req, path);
     }
     if (guestPost && e instanceof HttpError && e.status === 403) return guestWrite(req, path);
+    if (guestBrief && e instanceof HttpError && e.status === 403) return guestBriefRoute(req, path, method);
     throw e;
   }
   req.who = who;
@@ -412,9 +416,10 @@ async function dispatch(req, path, method, who) {
     return markRead(request, env, who);
   }
 
-  // Version 3.59: the weekly brief (src/brief.js). Accounts only: it costs a
-  // model call and may send mail.
+  // Version 3.59: the weekly brief (src/brief.js). Version 3.61: guests
+  // come in through guestBriefRoute, with their own limits.
   if (path === '/api/brief' || path.startsWith('/api/brief/')) {
+    if (guest) return guestBriefRoute(req, path, method);
     requireUser(who);
     return routeBrief(req, path, method, who).catch(briefHttp);
   }
@@ -582,6 +587,22 @@ async function routeBrief(req, path, method, who) {
   allow(method, 'GET');
   if (m[2]) return briefPdf(env, who, m[1]);
   return json(await getBrief(env, who, m[1]));
+}
+
+// A guest's brief: writes come from the app's own pages and count against
+// the guest write limit per address; reads need the brief's id.
+function guestBriefRoute(req, path, method) {
+  const { request, url } = req;
+  if (method !== 'GET' && method !== 'HEAD') {
+    if (request.headers.get('Origin') !== url.origin) throw new HttpError(403, 'bad origin', R.badOrigin);
+    const ip = clientIp(request);
+    const now = Date.now();
+    let w = guestWrites.get(ip);
+    if (!w || now - w.start >= 3600000) { w = { start: now, n: 0 }; guestWrites.set(ip, w); }
+    w.n += 1;
+    if (w.n > GUEST_WRITES_PER_HOUR) throw new HttpError(429, 'too many requests', throttledReason(req, R.rateLimited));
+  }
+  return routeBrief(req, path, method, GUEST).catch(briefHttp);
 }
 
 function briefHttp(e) {
