@@ -42,7 +42,8 @@ NIGHTLY_BASES = 40        # bases read again each night (all of them in about 11
 REFRESH_DAYS = 14
 KEEP = 6                  # items kept per kind and base
 KINDS = ("satellit", "anfall", "analys", "karnvapen")
-PARTISAN = re.compile(r"militarnyi|ukrinform|kyiv ?independent|kyivindependent|defen[cs]e ?express|pravda\.com\.ua|ukrainska pravda|"
+PARTISAN = re.compile(r"militarnyi|мілітарний|mil\.in\.ua|kyiv ?post|kyivpost|ukranews|ukrainska|українськ|укрінформ|"
+                      r"ukrinform|kyiv ?independent|kyivindependent|defen[cs]e ?express|pravda\.com\.ua|ukrainska pravda|"
                       r"unian|nv\.ua|rbc\.ua|censor|focus\.ua|gur\.gov\.ua|mil\.gov\.ua|armyinform|ukrainian|general staff|"
                       r"hromadske|suspilne|euromaidan|united24|espreso", re.I)
 THINK_TANKS = "site:osw.waw.pl OR site:rusi.org OR site:iiss.org OR site:csis.org OR site:foi.se OR site:understandingwar.org"
@@ -231,7 +232,8 @@ def read_base(b: dict, reads: Reads) -> list:
     q = f'"{name}"'
     found = []
     found += google("satellit", f'{q} (satellite OR "satellite images" OR "satellite imagery")', reads, "Satellitbilder (Google News)")
-    found += wordpress("anfall", "militarnyi.com", "Militarnyi", name, reads)
+    # Militarnyi (mil.in.ua, militarnyi.com): its own search finds little in English, Google News finds it.
+    found += google("anfall", f"{q} (site:mil.in.ua OR site:militarnyi.com)", reads, "Militarnyi (Google News)")
     found += google("analys", f"{q} ({THINK_TANKS})", reads, "Analysinstitut (Google News)")
     if b.get("branch") in ("robot", "marin") or NUCLEAR.search(json.dumps([b.get("equipment"), b.get("original"), b.get("survey")], ensure_ascii=False)):
         found += wordpress("karnvapen", "fas.org", "Federation of American Scientists", name, reads, search_api=True)
@@ -260,10 +262,10 @@ def merge_items(old: list, new: list) -> list:
 def oryx(reads: Reads):
     """Russia's photo-confirmed equipment losses per category (Oryx)."""
     try:
-        text = _get(ORYX_URL, "text/html").decode("utf-8", "replace")
-        reads.note("Oryx", True, 1)
+        text = _get(ORYX_URL, "text/html", timeout=60).decode("utf-8", "replace")
     except Exception as e:
         reads.note("Oryx", False, 0, f"{type(e).__name__}: {str(e)[:100]}")
+        print(f"  ! OSINT: Oryx not read ({type(e).__name__}: {str(e)[:100]})")
         return None
     text = re.sub(r"<[^>]+>", " ", text)
     text = html.unescape(re.sub(r"\s+", " ", text))
@@ -278,7 +280,11 @@ def oryx(reads: Reads):
         cats.append({"name": name, "name_sv": ORYX_SV.get(name), "total": int(m[2].replace(",", "")), **parts})
     total = re.search(r"Russia - (\d[\d,]*), of which:? (destroyed: [\d,]+[^)]*)", ru)
     if not cats:
+        reads.note("Oryx", False, 0, "the page's lists were not found")
+        i = text.find("Russia -")
+        print(f"  ! OSINT: Oryx read but not understood ({len(text)} characters; near 'Russia -': {text[max(i, 0):max(i, 0) + 300]!r})")
         return None
+    reads.note("Oryx", True, len(cats))
     out = {"date": date.today().isoformat(), "url": ORYX_URL, "categories": cats[:25]}
     if total:
         out["total"] = int(total[1].replace(",", ""))
@@ -332,12 +338,17 @@ def main():
     state = forces.load()
     forces.merge(state, forces.listed_bases(state))
     if cmd == "check":
-        b = next((x for x in state["bases"] if x["id"] == (sys.argv[2] if len(sys.argv) > 2 else "Q4073198")), state["bases"][0])
+        # An air base and a missile base (FAS is asked about the second).
+        want = sys.argv[2:] or ["Q4073198"]
+        picks = [x for x in state["bases"] if x["id"] in want] + [next(x for x in state["bases"] if x.get("branch") == "robot")]
         reads = Reads()
-        print(json.dumps({"name": search_name(b), "wikidata": wikidata([b], reads).get(b["id"]), "items": read_base(b, reads),
-                          "reads": list(reads.by.values())}, ensure_ascii=False, indent=1))
+        for b in picks:
+            print(json.dumps({"name": search_name(b), "wikidata": wikidata([b], reads).get(b["id"]),
+                              "items": [{k: x[k] for k in ("kind", "outlet", "title", "date", "partisan")} for x in read_base(b, reads)]},
+                             ensure_ascii=False, indent=1))
         lo = oryx(reads)
         print(json.dumps(lo, ensure_ascii=False)[:1500] if lo else "Oryx: not read")
+        print(json.dumps(list(reads.by.values()), ensure_ascii=False))
         return 0
     run(state, full=(cmd == "full"))
     with open(forces.STATE_PATH, "w", encoding="utf-8") as f:
