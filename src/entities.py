@@ -127,7 +127,7 @@ def key(name: str) -> str:
 # A description, not a name: "Russian intelligence", "rysk underrättelsetjänst", "unknown hackers".
 GENERIC = re.compile(r"^(the )?(russian|russia s|rysk|ryska|pro russian|prorysk|ryssvanlig|unknown|okand|okanda|unidentified|foreign|"
                      r"chinese|iranian|belarusian)?\s*(military |state |secret )?(intelligence( services?| agenc(y|ies))?|underrattelsetjanst(en|er)?|"
-                     r"security services?|special services?|services?|hackers?|agents?|spies|spioner|saboteurs?|sabotorer|military|militaren|"
+                     r"security services?|special services?|services?|(hacker )?groups?|hackers?( groups?)?|hackergrupper|agents?|spies|spioner|saboteurs?|sabotorer|military|militaren|"
                      r"armed forces|government|regeringen|authorities|myndigheter(na)?)$")
 
 
