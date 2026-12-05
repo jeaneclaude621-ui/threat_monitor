@@ -1,6 +1,6 @@
 # google-genai: kept below 3.0, which dropped httpx and may change the API
 # (3.0.0 broke the morning run on 6 Nov 2026). Raise it deliberately, tested.
-google-genai>=1.20.0,<3
+google-genai>=3.6.1,<4
 httpx>=0.29.0
 python-pptx>=1.0.2
 Pillow>=13.0.0
