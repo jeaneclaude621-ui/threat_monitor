@@ -1553,3 +1553,12 @@ Security hardening of the GitHub workflows and the app's headers. No change to t
   - `npm ci --ignore-scripts`: no package runs install scripts.
   - "No secrets in the repo" runs `webapp/scripts/secrets_check.mjs` (with `--self-test`) before the deploy. It reads every tracked file and fails on Google, GitHub, AWS, Slack and sk- keys, private keys, Cloudflare Access secrets, long bearer tokens, and e-mail addresses outside the test domains. Findings print masked. A line with `secrets-check: allow` is skipped.
 - **Headers** (`public/_headers`): `Strict-Transport-Security: max-age=31536000` (no includeSubDomains or preload) and `Cross-Origin-Opener-Policy: same-origin`.
+
+## Version 3.70: dependency updates (Dependabot)
+
+Merged one at a time, each tested in Actions after it reached main:
+- **GitHub actions to v7** (checkout 7.0.1, setup-python 7.1.0, setup-node 7.2.0, upload-artifact 7.0.2), still pinned to SHAs. They run on Node 24, so the Node 20 warning is gone. setup-node's package cache is off in deploy.yml (`package-manager-cache: false`).
+- **wrangler 4.170.0.**
+- **requirements.txt:** httpx >= 0.29, Pillow >= 13 (both were already installed; only the floor rose) and google-genai 3.x.
+- **google-genai 3** sends with httpx2, whose `TransportError` does not subclass httpx's. `common.transport_errors()` returns both, so a dropped connection is still retried (tests/test_common_transport.py).
+- **Test runs** (`run_job.py --test`, quiet jobs too) now print "Push access to the code repo" as well. It is a dry-run push with checkout's token, which the morning run uses for its images.

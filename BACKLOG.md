@@ -225,6 +225,11 @@ Inga just nu.
 
 ## Klart
 
+- 2026-12-05: Dependabots fem förslag införda ett i taget och testade
+  (Version 3.70): tilläggen till v7, wrangler 4.170, httpx, Pillow och
+  google-genai 3. google-genai 3 behövde en rättning: nätverksfel kommer
+  från httpx2 och fångas nu också.
+
 - 2026-12-05: Låsta arbetsflöden (förslag 2, Version 3.69). Alla tillägg
   låsta till commit-SHA (v4/v5; byte till v7 är en egen ändring),
   `permissions` i alla arbetsflöden, `persist-credentials: false` utom i
