@@ -1540,3 +1540,16 @@ GitHub's own hourly cron for telegram.yml ran about once a day. Now:
 ## Version 3.68: Oryx refused is a note
 
 Oryx (Blogspot) mostly answers 429 or 403 to GitHub's runners. `forces_osint.oryx` now prints such a refusal without a leading "!". It is not a warning line, so the night run is not reported as `partial` for it. It is still counted as a failed read in `source_reads`, and the next night tries again. Any other error is still a warning.
+
+
+## Version 3.69: locked workflows
+
+Security hardening of the GitHub workflows and the app's headers. No change to the API.
+- **Pinned actions:** every `uses:` names a commit SHA with the version as a comment (`actions/checkout@<sha> # v4.4.0`). Dependabot (`.github/dependabot.yml`) proposes updates weekly for github-actions, pip and npm.
+- **Least privilege:** every workflow has a `permissions` block (`telegram.yml` and `invites.yml` got `contents: read`). Checkout uses `persist-credentials: false` everywhere except `scheduled-jobs.yml`, which pushes images to the repo.
+- **Host key:** `schedule/fetch_state.sh` writes GitHub's published ed25519 host key to `known_hosts` instead of trusting `ssh-keyscan`.
+- **deploy.yml:**
+  - `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are set only in the "Secrets present" and "Deploy" steps.
+  - `npm ci --ignore-scripts`: no package runs install scripts.
+  - "No secrets in the repo" runs `webapp/scripts/secrets_check.mjs` (with `--self-test`) before the deploy. It reads every tracked file and fails on Google, GitHub, AWS, Slack and sk- keys, private keys, Cloudflare Access secrets, long bearer tokens, and e-mail addresses outside the test domains. Findings print masked. A line with `secrets-check: allow` is skipped.
+- **Headers** (`public/_headers`): `Strict-Transport-Security: max-age=31536000` (no includeSubDomains or preload) and `Cross-Origin-Opener-Policy: same-origin`.

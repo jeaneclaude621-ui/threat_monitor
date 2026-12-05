@@ -17,6 +17,8 @@ export const AREAS = [
 ];
 
 export const FEATURES = [
+  { id: 'sakerhet-arbetsfloden', area: 'admin', title: 'Låsta arbetsflöden och hemlighetskontroll', href: '#/admin', added: '2026-12-05', admin: true,
+    desc: 'GitHub-jobben använder låsta versioner av sina tillägg, minsta behörighet och ingen sparad inloggning efter hämtningen. Cloudflare-nyckeln finns bara i själva driftsättningen. Varje driftsättning kontrollerar först att repot saknar nycklar, tokens och riktiga e-postadresser. Webbläsaren tvingas till HTTPS. Dependabot föreslår säkerhetsuppdateringar varje vecka.', keywords: 'säkerhet github actions hemligheter nycklar dependabot https behörighet' },
   { id: 'telegramlogg-varje-timme', area: 'admin', title: 'Telegramloggen körs varje timme igen', href: '#/admin', added: '2026-12-03', admin: true,
     desc: 'Telegramloggen startas nu av appen varje timme 06–22, som de andra jobben, i stället för av GitHubs schema som bara körde den ungefär en gång per dygn. Den syns med egen lampa på statussidan.', keywords: 'telegram logg körning schema status timme' },
   { id: 'aktorer', area: 'admin', title: 'Aktörer i incidenter: sök fram och exportera', href: '#/aktorer', added: '2026-12-03', admin: true,

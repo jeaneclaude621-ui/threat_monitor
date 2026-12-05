@@ -34,18 +34,22 @@ jobs:
     defaults:
       run:
         working-directory: webapp
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    # Version 3.69: the Cloudflare token only in the steps that need it, never
+    # in `npm ci` or the tests, where a package's code could read it.
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false   # Version 3.69: no later step can read the token
       - name: Secrets present
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "::error::CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID must be set as repository secrets (see the top of deploy.yml)"
             exit 1
           fi
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       - name: Tests
@@ -60,9 +64,18 @@ jobs:
           node scripts/brief_test.mjs
           node scripts/bundle_migrations.mjs --check
           node --no-warnings scripts/migrate_test.mjs
+      - name: No secrets in the repo
+        # Version 3.69: the repo is public; a key, token or real address stops the deploy.
+        run: |
+          node scripts/secrets_check.mjs --self-test
+          node scripts/secrets_check.mjs
       - name: Install wrangler
-        run: npm ci --no-audit --no-fund
+        # Version 3.69: no install scripts - a package runs no code of its own here.
+        run: npm ci --no-audit --no-fund --ignore-scripts
       - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         # Pasted secrets often end in a newline or a space; wrangler refuses them.
         run: |
           export CLOUDFLARE_ACCOUNT_ID="$(printf %s "$CLOUDFLARE_ACCOUNT_ID" | tr -d '[:space:]')"

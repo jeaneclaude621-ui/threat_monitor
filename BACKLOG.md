@@ -5,20 +5,6 @@ Saker att följa upp. Det översta är nästa att göra. Flytta en punkt till
 
 ## Att följa upp
 
-### Säkerhet: lås arbetsflödena (förslag 2, ej påbörjat)
-*Tillagt 2026-12-05. Översynen 5 dec hittade inga läckta hemligheter i git-historiken. Workerns inloggning, rollkontroller och CSP är bra.*
-
-1. **Lås GitHub-tilläggen till fasta commit-SHA:er** i stället för flytande taggar. I dag används `actions/checkout@v4` (7 ställen), `actions/setup-python@v5` (6), `actions/setup-node@v4` (1) och `actions/upload-artifact@v4` (2).
-   - Slå upp SHA:n med `git ls-remote --tags https://github.com/actions/<namn>.git`. GitHubs API är spärrat i sessionen, men git fungerar.
-   - Lås till senaste v4/v5-SHA först, med versionen som kommentar (`@<sha> # v4.x.y`).
-   - Senaste stora versionerna 5 dec 2026 var checkout v7.0.1 (`3d3c42e5aac5ba805825da76410c181273ba90b1`), setup-python v7.1.0 (`6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`), setup-node v7.2.0 (`8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce`) och upload-artifact v7.0.2 (`cf430e030ddbb5b0abf93d22962f4752f3646cd9`). Att byta stor version är en egen ändring som ska testas för sig.
-2. **Lägg `permissions: contents: read`** i `telegram.yml` och `invites.yml`, som saknar raden och därför får repots standardbehörighet.
-3. **Lägg till `.github/dependabot.yml`** med veckovisa förslag för `github-actions`, `pip` (requirements.txt) och `npm` (webapp/).
-4. **Testa omfattande:**
-   - kör `scheduled-jobs.yml` (models_check, test), `telegram.yml` (check), `trends.yml` (test), `authorities.yml`, `brief.yml` (check) och `invites.yml` för hand;
-   - låt deploy.yml gå på en push och se att migreringssteget svarar 200;
-   - kontrollera att stegen "Report a stopped run" och "Keep the report deck" fortfarande fungerar.
-
 ### Säkerhet: inställningar som ägaren gör själv (förslag 1)
 - Settings → Code security: slå på Secret scanning, Push protection och Dependabot alerts. Allt var avstängt 5 dec, fast det är gratis för publika repon.
 - Settings → Rules: en regel på `main` som förbjuder force-push och radering. Main var oskyddad 5 dec.
@@ -238,6 +224,14 @@ från mappen `webapp/`. Se `webapp/DEPLOY.md`, Version 3.8.
 Inga just nu.
 
 ## Klart
+
+- 2026-12-05: Låsta arbetsflöden (förslag 2, Version 3.69). Alla tillägg
+  låsta till commit-SHA (v4/v5; byte till v7 är en egen ändring),
+  `permissions` i alla arbetsflöden, `persist-credentials: false` utom i
+  scheduled-jobs, fast värdnyckel för github.com i fetch_state.sh,
+  dependabot.yml, Cloudflare-nyckeln bara i deploysteget,
+  `npm ci --ignore-scripts`, hemlighetskontroll före varje deploy,
+  HSTS och COOP i `_headers`. Testat med körningar av alla arbetsflöden.
 
 - 2026-11-20: Migrationer via Workern (Version 3.46). Deploynyckeln saknar
   D1 Edit, så Workern kör nu själv de migrationer som saknas

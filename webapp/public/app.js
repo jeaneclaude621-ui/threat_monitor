@@ -6140,6 +6140,9 @@ function runsSection(runs) {
 // What has changed, newest first. Added to by hand with each change worth
 // telling the admins about.
 const RELEASE_NOTES = [
+  ['2026-12-05', 'Säkrare driftsättning', [
+    'GitHub-jobben är låsta till fasta versioner av sina tillägg och har minsta möjliga behörighet. Varje driftsättning stoppas om repot innehåller en nyckel eller en riktig e-postadress. Appen kräver HTTPS.',
+  ]],
   ['2026-12-03', 'Telegramloggen varje timme', [
     'Telegramloggen körs nu varje timme 06–22 och syns på statussidan. Tidigare startade den bara ungefär en gång per dygn.',
   ]],

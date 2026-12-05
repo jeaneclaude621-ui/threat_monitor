@@ -1,0 +1,22 @@
+# Version 3.69: weekly update proposals, as pull requests to look at - nothing
+# is merged by itself. The workflows' actions are pinned to commit SHAs;
+# Dependabot keeps the pins and their version comments current.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+  - package-ecosystem: npm
+    directory: /webapp
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
