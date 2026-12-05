@@ -435,14 +435,13 @@ def _generate_with_retry(client, prompt, config, model):
     PerDay quotaId) comes with a retryDelay of hours: not retried either.
     Both raise ModelUnavailable."""
     from google.genai import errors
-    import httpx
     if model.startswith("gemma"):
         prompt, config = _gemma_call(prompt, config)
     overloaded = 0
     for delay in NETWORK_RETRY_DELAYS + [None]:
         try:
             return client.models.generate_content(model=model, contents=prompt, config=config)
-        except (errors.ServerError, errors.ClientError, httpx.TransportError) as e:
+        except (errors.ServerError, errors.ClientError, *transport_errors()) as e:
             code = getattr(e, "code", None)
             if isinstance(e, errors.ClientError):
                 if code != 429:
@@ -457,6 +456,19 @@ def _generate_with_retry(client, prompt, config, model):
                 raise
             print(f"  ! Gemini API unavailable ({e}); retrying in {delay}s")
             time.sleep(delay)
+
+
+def transport_errors() -> tuple:
+    """The network errors a Gemini call can raise: httpx's before
+    google-genai 3, httpx2's from 3 on (a fork that does not subclass
+    httpx's, so catching httpx alone let a dropped connection stop the run)."""
+    out = []
+    for mod in ("httpx", "httpx2"):
+        try:
+            out.append(__import__(mod).TransportError)
+        except (ImportError, AttributeError):
+            pass
+    return tuple(out)
 
 
 def ask_model_json(prompt: str, system: str = None, max_tokens: int = 2000, model: str = None,
