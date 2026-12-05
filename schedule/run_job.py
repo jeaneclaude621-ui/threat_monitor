@@ -200,6 +200,21 @@ def commit_code(job: str, message: str):
     log(f"! {job}: could not push to the code repo")
 
 
+def check_push_access():
+    """A test run tries both pushes without sending anything: the state repo
+    (deploy key) and, on Actions, the code repo (checkout's token, which the
+    morning run uses for its images)."""
+    if has_remote():
+        r = git("push", "--dry-run", "origin", f"HEAD:{BRANCH}", check=False)
+        log("Push access to the state repo: "
+            + ("OK" if r.returncode == 0 else f"FAILED - {r.stderr.strip()[:300]}"))
+    if os.environ.get("GITHUB_ACTIONS"):
+        r = subprocess.run(["git", "push", "--dry-run", "origin", "HEAD"], cwd=ROOT,
+                           capture_output=True, text=True)
+        log("Push access to the code repo: "
+            + ("OK" if r.returncode == 0 else f"FAILED - {r.stderr.strip()[:300]}"))
+
+
 def load_last_run() -> dict:
     try:
         return json.loads(LAST_RUN_PATH.read_text())
@@ -376,6 +391,8 @@ def main() -> int:
                 commit_and_push(f"{args.job} {now:%Y-%m-%d %H:%M}")
             if args.job in CODE_JOBS and code == 0:
                 commit_code(args.job, f"Forces database: weekly images {now:%Y-%m-%d} (to be looked at; see the job's log)")
+        else:
+            check_push_access()
         return code
     if not args.test:
         if args.at:
@@ -436,16 +453,7 @@ def main() -> int:
         report_finished(final)
 
     if args.test:
-        if has_remote():
-            r = git("push", "--dry-run", "origin", f"HEAD:{BRANCH}", check=False)
-            log("Push access to the state repo: "
-                + ("OK" if r.returncode == 0 else f"FAILED - {r.stderr.strip()[:300]}"))
-        # The morning run pushes images to the code repo with checkout's token.
-        if os.environ.get("GITHUB_ACTIONS"):
-            r = subprocess.run(["git", "push", "--dry-run", "origin", "HEAD"], cwd=ROOT,
-                               capture_output=True, text=True)
-            log("Push access to the code repo: "
-                + ("OK" if r.returncode == 0 else f"FAILED - {r.stderr.strip()[:300]}"))
+        check_push_access()
         return code
 
     with state_lock():
