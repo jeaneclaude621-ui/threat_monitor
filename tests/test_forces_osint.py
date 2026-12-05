@@ -70,3 +70,20 @@ def test_oryx_parse_with_spans(monkeypatch):
     o = F.oryx(F.Reads())
     assert o["total"] == 24341
     assert o["categories"] == [{"name": "Tanks", "name_sv": "Stridsvagnar", "total": 4123, "destroyed": 3172, "damaged": 159, "captured": 477}]
+
+
+def test_oryx_refusal_is_a_note_not_a_warning(monkeypatch, capsys):
+    import urllib.error
+
+    def refuse(url, accept="*/*", timeout=30):
+        raise urllib.error.HTTPError(url, 429, "Too Many Requests", {}, None)
+    monkeypatch.setattr(F, "_get", refuse)
+    assert F.oryx(F.Reads()) is None
+    out = capsys.readouterr().out
+    assert "Oryx not read" in out and "!" not in out
+
+    def broken(url, accept="*/*", timeout=30):
+        raise OSError("connection reset")
+    monkeypatch.setattr(F, "_get", broken)
+    F.oryx(F.Reads())
+    assert "! OSINT: Oryx not read" in capsys.readouterr().out

@@ -265,7 +265,11 @@ def oryx(reads: Reads):
         text = _get(ORYX_URL, "text/html", timeout=60).decode("utf-8", "replace")
     except Exception as e:
         reads.note("Oryx", False, 0, f"{type(e).__name__}: {str(e)[:100]}")
-        print(f"  ! OSINT: Oryx not read ({type(e).__name__}: {str(e)[:100]})")
+        # Version 3.68: Oryx (Blogspot) mostly refuses GitHub's runners (429, 403): a
+        # note, not a warning, so the night is not "partial" for it. Other errors warn.
+        refused = re.search(r"HTTP Error (429|403)", str(e))
+        print(f"  {'' if refused else '! '}OSINT: Oryx not read ({type(e).__name__}: {str(e)[:100]})"
+              + ("; tried again next night" if refused else ""))
         return None
     text = re.sub(r"<[^>]+>", " ", text)
     text = html.unescape(re.sub(r"\s+", " ", text))

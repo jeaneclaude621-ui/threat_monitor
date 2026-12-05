@@ -1536,3 +1536,7 @@ GitHub's own hourly cron for telegram.yml ran about once a day. Now:
 - **Fallback:** telegram.yml keeps GitHub's cron three times a day (`17 6,12,18 * * *` UTC). The log is idempotent, so a double run does no harm.
 - **Status page:** `runsStatus` reads each job's latest run with its own query, so the hourly log cannot push the morning report out of the 30 most recent.
 
+
+## Version 3.68: Oryx refused is a note
+
+Oryx (Blogspot) mostly answers 429 or 403 to GitHub's runners. `forces_osint.oryx` now prints such a refusal without a leading "!". It is not a warning line, so the night run is not reported as `partial` for it. It is still counted as a failed read in `source_reads`, and the next night tries again. Any other error is still a warning.
