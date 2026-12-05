@@ -440,6 +440,12 @@ def main() -> int:
             r = git("push", "--dry-run", "origin", f"HEAD:{BRANCH}", check=False)
             log("Push access to the state repo: "
                 + ("OK" if r.returncode == 0 else f"FAILED - {r.stderr.strip()[:300]}"))
+        # The morning run pushes images to the code repo with checkout's token.
+        if os.environ.get("GITHUB_ACTIONS"):
+            r = subprocess.run(["git", "push", "--dry-run", "origin", "HEAD"], cwd=ROOT,
+                               capture_output=True, text=True)
+            log("Push access to the code repo: "
+                + ("OK" if r.returncode == 0 else f"FAILED - {r.stderr.strip()[:300]}"))
         return code
 
     with state_lock():
