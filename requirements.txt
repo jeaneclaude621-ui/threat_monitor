@@ -1,7 +1,7 @@
 # google-genai: 3.x since 5 Dec 2026 (tested; it sends with httpx2, see
 # common.transport_errors). 3.0.0 broke the morning run on 6 Nov 2026, so
 # a new major version is raised deliberately, tested.
-google-genai>=3.6.1,<4
+google-genai>=3.8.0,<4
 httpx>=0.29.0
 python-pptx>=1.0.2
 Pillow>=13.0.0
