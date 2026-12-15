@@ -158,7 +158,8 @@ export async function briefSource(env, from, to) {
     if (!e.text && !e.score) continue;   // "även rapporterat" has no text to judge
     const body = [e.title, e.text, ...(e.known || [])].join(' ');
     if (!isCyber(body, e.tags)) continue;
-    sections.cyber.push(cyberItem({ ...e, id: `cy-${e.id}` }, body));
+    const c = cyberItem({ ...e, id: `cy-${e.id}` }, body);
+    if (c) sections.cyber.push(c);
   }
 
   // Löpande: the hourly updates (outlets, no links of their own).
@@ -208,7 +209,8 @@ export async function briefSource(env, from, to) {
   }
   sections.authorities.sort((a, b) => (a.date < b.date ? 1 : -1));
   for (const a of sections.authorities) {
-    if (isCyber(a.title)) sections.cyber.push(cyberItem({ ...a, id: `cy-${a.id}` }, a.title));
+    const c = isCyber(a.title) ? cyberItem({ ...a, id: `cy-${a.id}` }, a.title) : null;
+    if (c) sections.cyber.push(c);
   }
   sections.cyber.sort((a, b) => (b.value || 0) - (a.value || 0) || (b.score || 0) - (a.score || 0) || (a.date < b.date ? 1 : -1));
 
@@ -308,6 +310,7 @@ const CY = {
   physical: /strömavbrott|elavbrott|blackout|power outage|slogs ut|slog ut|slagit ut|slår ut|ur drift|driftstopp|knocked out|taken offline|vattenförsörjning|fysisk skada|physical damage/i,
   disrupt: /störde|störning|lamslog|lamslag|disrupt|stoppade|avbrott|outage|nere i|slutade fungera/i,
   ddos: /ddos|överbelastningsattack/i,
+  attack: /cyberangrepp|cyberattack|cyber-attack|it-angrepp|it-attack|hackerattack|cyber attack/i,
   intrusion: /intrång|infiltr|tog sig in|pre-position|förbered|breach|intrusion|datastöld|stal |spionage|kartlägg/i,
 };
 export function cyberLevel(text) {
@@ -321,14 +324,17 @@ export function cyberLevel(text) {
   if (CY.ddos.test(t)) return { band: 2, basis: 'överbelastning av webbplatser' };
   if (CY.disrupt.test(t)) return att ? { band: 6, basis: `störning av infrastruktur, ${who}` } : { band: 4, basis: `störning, ${who}` };
   if (CY.intrusion.test(t)) return att ? { band: 5, basis: `intrång utan störning, ${who}` } : { band: 2, basis: `intrång, ${who}` };
-  if (CY.claim.test(t)) return { band: 2, basis: 'hackergruppens eget påstående' };
+  // An attributed attack whose effect the text does not give: the lower band.
+  if (att && CY.attack.test(t)) return { band: 5, basis: `${who}, verkan ej bekräftad` };
   return { band: null, basis: 'verkan oklar' };
 }
 export const isCyber = (text, topics) => (Array.isArray(topics) && topics.includes('IT-hot')) || CY.cyber.test(String(text || ''));
 
+// Only items the scale can place: a warning, a visit or a new unit that
+// merely mentions cyber is no cyber event.
 function cyberItem(base, text) {
   const lv = cyberLevel(text);
-  return { ...base, value: lv.band, tags: [lv.band ? `Cybernivå ${lv.band}: ${lv.basis}` : `Cybernivå –: ${lv.basis}`] };
+  return lv.band ? { ...base, value: lv.band, tags: [`Cybernivå ${lv.band}: ${lv.basis}`] } : null;
 }
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];

@@ -1591,7 +1591,8 @@ A new brief section, `cyber`, in `SECTION_KEYS` (webapp/src/brief.js), `BRIEF_SE
 - DDoS: 2;
 - disruption: 6 when attributed, else 4;
 - intrusion without disruption: 5 when attributed, else 2;
-- otherwise no level ("verkan oklar").
+- an attributed cyberattack whose effect the text does not give: 5 (the lower band);
+- otherwise no level, and the item is left out. A warning, a visit or a new unit that only mentions cyber is no cyber event.
 
 The level is a reading of the text, marked preliminary in the app. The model sees it in the brief prompt.
 

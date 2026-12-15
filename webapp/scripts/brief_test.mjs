@@ -30,6 +30,8 @@ expect('DDoS on websites: band 2', lv('Prorysk hackergrupp tog på sig DDoS mot 
 expect('a hacktivist claim stays at band 2', lv('Hackergruppen NoName påstår sig ha slagit ut elnätet'), 2);
 expect('a claim confirmed by the government counts', lv('Regeringen pekar ut GRU; hackergruppen tog på sig angreppet som slog ut elnätet'), 7);
 expect('effect unclear: no level', lv('Cyberhotet mot Europa ökar enligt experter'), null);
+expect('attributed attack, effect not given: band 5', lv('Premiärministern pekar ut FSB:s Center 16 för ett cyberangrepp mot energisystemet'), 5);
+expect('a meeting about cyber security is no event', lv('FBI-chefen träffade FSB-chefen för samtal om cybersäkerhet'), null);
 expect('IT-hot topic is cyber', isCyber('Något', ['IT-hot']), true);
 expect('sanctions are not cyber', isCyber('EU enas om sanktionspaket', ['Sanktioner']), false);
 expect('cyber is a section the spec keeps', SECTION_KEYS.includes('cyber'), true);
