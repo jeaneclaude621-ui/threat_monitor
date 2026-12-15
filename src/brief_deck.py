@@ -276,6 +276,19 @@ def build_deck(spec, keyed, syn, work: Path):
             [(_cites(refs, st[-2:]).strip(), {"size": 11, "color": AMBER, "space": 12})],
         ])
 
+    # 6b Cyberbedömning (Version 3.72): each item's level on the cyber scale
+    cy, _ = _items(spec, "cyber")
+    if cy:
+        cy = sorted(cy, key=lambda i: (-(i.get("value") or 0), -(i.get("score") or 0)))
+        s = _frame(prs, "Cyberbedömning", "Nivå enligt hotindexets cyberskala: verkan avgör", period, nxt())
+        paras = []
+        for r in cy[:5]:
+            paras.append([(r.get("title") or "", {"bold": True, "size": 16, "space": 10}),
+                          (_cites(refs, [r]), {"size": 11, "color": AMBER})])
+            if r.get("tags"):
+                paras.append([(r["tags"][0], {"size": 13, "color": RED})])
+        _text(s, 0.6, 1.6, 12.1, 5.3, paras, spacing=1.1)
+
     # 7 Russian narratives: claims, never sources
     nar, _ = _items(spec, "narratives")
     if nar:

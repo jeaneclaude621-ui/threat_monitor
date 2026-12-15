@@ -44,12 +44,12 @@ PUBLIC = ROOT / "webapp" / "public"
 MAX_PAGES = 3
 SCALE = ["Bekräftat", "Mycket sannolikt", "Sannolikt", "Möjligt", "Osannolikt", "Mycket osannolikt"]
 SECTION_LABEL = {
-    "index": "Hotindex", "events": "Händelser under perioden", "updates": "Löpande", "assessment": "Bedömningar under perioden",
+    "index": "Hotindex", "events": "Händelser under perioden", "cyber": "Cyberbedömning", "updates": "Löpande", "assessment": "Bedömningar under perioden",
     "courses": "Handlingsalternativ", "authorities": "Myndigheter och Nato", "incidents": "Incidenter i Europa",
     "forces": "Styrkor: anfall mot ryska baser", "strikes": "Anfall mot Ukraina", "narratives": "Ryska narrativ och vilseledning",
 }
 # Page 2's order; index goes on page 1, courses on page 3.
-PAGE2 = ["events", "incidents", "forces", "strikes", "authorities", "updates", "assessment", "narratives"]
+PAGE2 = ["events", "cyber", "incidents", "forces", "strikes", "authorities", "updates", "assessment", "narratives"]
 AUDIENCE = {
     "egen": "egen läsning: fullständig men kort",
     "ledning": "ledningen: slutsatser först, korta meningar, inga detaljer som inte påverkar beslut",
@@ -173,6 +173,8 @@ def model_prompt(spec, keyed) -> str:
             extra += f" Sannolikhet: {it['likelihood']}."
         if it.get("quotes"):
             extra += " Ryska inlägg (påståenden): " + " | ".join(f"{q.get('where')}: {q.get('quote_sv') or q.get('quote')}" for q in it["quotes"][:2])
+        if sec == "cyber" and it.get("tags"):
+            extra += f" {it['tags'][0]} (cyberskalan: verkan avgör, utpekat krävs)."
         if it.get("signs"):
             extra += " Indikatorer: " + "; ".join(f"{s['text']} ({s['status']})" for s in it["signs"][:4])
         focus = " [FOKUS]" if it.get("focus") or spec["sections"][sec]["mode"] == "fokus" else ""
@@ -436,6 +438,7 @@ ul { margin: 0; padding-left: 4mm; display: flex; flex-direction: column; gap: .
 .it { break-inside: avoid; display: flex; flex-direction: column; gap: .4mm; }
 .it .t { font-weight: 600; }
 .it .d { color: #5B6478; font-weight: 400; }
+.it .lvl { color: #8A1F12; font-weight: 600; font-size: 8pt; white-space: nowrap; }
 .sec { display: flex; flex-direction: column; gap: 1.6mm; }
 .fig { width: 100%; height: auto; max-height: 52mm; display: block; }
 .fig .gl { stroke: #E2DDD3; stroke-width: .5; }
@@ -558,7 +561,10 @@ def render(spec, keyed, syn, lv1, lv2, lv3, meta) -> str:
                     f' <span class="d">— {esc(q.get("where") or "rysk kanal")}, {sv_date(q.get("date"))}'
                     + (f', <a href="{esc(q["url"])}">{esc(short_url(q["url"]))}</a>' if q.get("url") else "") + "</span></div>"
                     for q in it["quotes"][: (2 if fok else 1)])
-            rows.append(f'<div class="it"><span><span class="t">{esc(it.get("title"))}</span> <span class="d">· {sv_date(it.get("date"))}</span>'
+            level = ""
+            if sec == "cyber" and it.get("tags"):
+                level = f' <span class="lvl">{esc(it["tags"][0])}</span>'
+            rows.append(f'<div class="it"><span><span class="t">{esc(it.get("title"))}</span>{level} <span class="d">· {sv_date(it.get("date"))}</span>'
                         f'{refs.cite(it.get("refs"), nref)}</span>{text}{quotes}</div>')
         more = len(items) - cap
         extra = ""
@@ -566,6 +572,8 @@ def render(spec, keyed, syn, lv1, lv2, lv3, meta) -> str:
             extra = f' <span class="d small">({len(s["items"])} under perioden, {spec["incidents_before"]} perioden innan)</span>'
         if sec == "narratives":
             extra = ' <span class="d small">(ryska påståenden, inte källor)</span>'
+        if sec == "cyber":
+            extra = ' <span class="d small">(nivå enligt cyberskalan, läst ur texten)</span>'
         p2.append(f'<div class="sec"><h3>{esc(SECTION_LABEL[sec])}{" · fokus" if fok else ""}{extra}</h3>{"".join(rows)}'
                   + (f'<p class="meta">+ {more} till i appen.</p>' if more > 0 else "") + "</div>")
 

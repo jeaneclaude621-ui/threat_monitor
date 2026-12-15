@@ -284,7 +284,7 @@ BRIEFS = {}
 def brief_source():
     spec = json.loads((ROOT / "tests" / "fixtures" / "brief_sample.json").read_text())
     sections = {k: v["items"] for k, v in spec["sections"].items()}
-    for k in ("updates", "assessment", "narratives"):
+    for k in ("updates", "assessment", "narratives", "cyber"):
         sections.setdefault(k, [])
     return {"from": spec["from"], "to": spec["to"], "days": 7, "reports": 7, "courses_changed": spec.get("courses_changed", ""),
             "incidents_before": spec.get("incidents_before"), "sections": sections}

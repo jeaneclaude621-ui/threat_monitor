@@ -1576,3 +1576,23 @@ Merged one at a time, each tested in Actions after it reached main:
 **Warnings:**
 - `common.ask_model`: the flash chain's switch to another Gemini model, and a light model handing its call to another Gemini model, print "Note:" instead of "!". The run is no longer `partial` for them. The main model stepping down to a lighter model, and any reserve outside Gemini, are still warnings.
 - `acled.fetch`: a 403 (the account tier gives no event data) prints a note. 401 and other errors are still warnings.
+
+
+## Version 3.72: Cyberbedömning in the weekly brief
+
+A new brief section, `cyber`, in `SECTION_KEYS` (webapp/src/brief.js), `BRIEF_SECTIONS` (app.js, default `med`), and `SECTION_LABEL`/`PAGE2` in src/brief.py (page 2, after the events). The presentation has a slide of its own (src/brief_deck.py).
+
+**Source** (`briefSource`): the period's events whose topics include `IT-hot`, or whose text is about cyber (`isCyber`), plus authority items about cyber. Each item is `{..., value: band|null, tags: ["Cybernivå N: basis"]}`. They are sorted by level, then credibility.
+
+**Level** (`cyberLevel(text)`): the cyber rows of the index scale (Version 3.71), read from the item's own text. Rules are checked in this order:
+- a hacking group's claim with no government or agency attribution: 2;
+- fatalities with physical effect: 8 when attributed, else 6;
+- physical effect (power or water outage, systems knocked out, physical damage): 7 when attributed, else 6;
+- DDoS: 2;
+- disruption: 6 when attributed, else 4;
+- intrusion without disruption: 5 when attributed, else 2;
+- otherwise no level ("verkan oklar").
+
+The level is a reading of the text, marked preliminary in the app. The model sees it in the brief prompt.
+
+**PDF:** each item shows its level after the title. The heading says "nivå enligt cyberskalan, läst ur texten". Tests: `webapp/scripts/brief_test.mjs` (levels) and `tests/test_brief.py` (PDF and slide).

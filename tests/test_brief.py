@@ -80,3 +80,39 @@ def test_presentation_from_sample(tmp_path, monkeypatch):
     assert "Källor" in xml and "[1]" in xml
     assert "t.me/example" in rels           # the quoted post is linked ...
     assert "t.me" not in xml.split("Källor")[-1].split("Ryska inlägg")[0]   # ... but not listed as a source
+
+
+CYBER = {"mode": "med", "image": False, "articles": True, "items": [
+    {"id": "cy-1", "date": "2026-12-14", "title": "Storbritannien pekar ut FSB för angrepp på elnätet", "text": "Strömavbrott i Wales.",
+     "value": 7, "score": 9.1, "tags": ["Cybernivå 7: fysisk verkan, utpekad aktör"],
+     "refs": [{"outlet": "Reuters", "title": "UK blames FSB", "url": "https://www.reuters.com/cyber-1", "date": "2026-12-14"}]}]}
+
+
+def test_cyber_section_in_the_pdf():
+    """Version 3.72: Cyberbedömning on page 2, each item with its level."""
+    spec = json.loads(json.dumps(SPEC))
+    spec["sections"]["cyber"] = CYBER
+    keyed = brief.keyed_items(spec)
+    assert any(sec == "cyber" for _, sec, _ in keyed)
+    assert "Cybernivå 7" in brief.model_prompt(spec, keyed)
+    doc, _ = brief.render(spec, keyed, brief.fallback_synthesis(spec, keyed), brief.P1[0], brief.P2[0], brief.P3[0], {"made": "x"})
+    assert "Cyberbedömning" in doc and "Cybernivå 7: fysisk verkan, utpekad aktör" in doc
+    assert "https://www.reuters.com/cyber-1" in doc
+
+
+def test_cyber_slide_in_the_presentation(tmp_path, monkeypatch):
+    import io
+    import zipfile
+    import pytest
+    try:
+        brief.chrome()
+    except RuntimeError:
+        pytest.skip("no Chrome for the map")
+    monkeypatch.setenv("BRIEF_NO_MODEL", "1")
+    spec = json.loads(json.dumps(SPEC))
+    spec["sections"]["cyber"] = CYBER
+    spec["format"] = "pptx"
+    data, slides, _, _ = brief.build(spec, tmp_path)
+    z = zipfile.ZipFile(io.BytesIO(data))
+    xml = "".join(z.read(n).decode("utf-8", "ignore") for n in z.namelist() if n.startswith("ppt/slides/slide"))
+    assert "Cyberbedömning" in xml and "Cybernivå 7" in xml

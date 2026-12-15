@@ -2,7 +2,7 @@
 // The weekly brief's checks (Version 3.59): the period, what is kept of the
 // app's choices, and that the PDF ingest refuses what is not a PDF.
 //   node scripts/brief_test.mjs
-import { checkPeriod, cleanSpec, ingestBrief, createBrief, getBrief, exportBrief, BriefError, GUEST_BRIEFS_PER_DAY } from '../src/brief.js';
+import { cyberLevel, isCyber, SECTION_KEYS, checkPeriod, cleanSpec, ingestBrief, createBrief, getBrief, exportBrief, BriefError, GUEST_BRIEFS_PER_DAY } from '../src/brief.js';
 
 let pass = 0, fail = 0;
 const expect = (name, got, want) => {
@@ -17,6 +17,24 @@ expect('31 days is allowed', checkPeriod('2026-11-01', '2026-12-01'), 31);
 expect('32 days is not', status(() => checkPeriod('2026-10-31', '2026-12-01')), 400);
 expect('to before from', status(() => checkPeriod('2026-12-02', '2026-12-01')), 400);
 expect('not a date', status(() => checkPeriod('2026-12', '2026-12-02')), 400);
+
+// Version 3.72: Cyberbedömning - the level on the cyber scale, by effect.
+const lv = (t) => cyberLevel(t).band;
+expect('attributed attack with power outage: band 7', lv('Storbritannien pekar ut FSB för cyberangreppet som gav strömavbrott i Wales'), 7);
+expect('physical effect, not attributed: band 6', lv('Cyberangrepp gav strömavbrott i Wales; ingen aktör nämns'), 6);
+expect('attributed attack that killed: band 8', lv('Regeringen pekar ut GRU: cyberangrepp slog ut sjukhusets system, två patienter omkom'), 8);
+expect('attributed intrusion without disruption: band 5', lv('Regeringen tillskriver FSB ett intrång i energinätet'), 5);
+expect('attributed disruption: band 6', lv('Polen pekar ut Ryssland för cyberangrepp som störde järnvägens signaler'), 6);
+expect('unattributed disruption: band 4', lv('Utpressningsvirus störde kommunens system i två dagar'), 4);
+expect('DDoS on websites: band 2', lv('Prorysk hackergrupp tog på sig DDoS mot svenska myndigheters webbplatser'), 2);
+expect('a hacktivist claim stays at band 2', lv('Hackergruppen NoName påstår sig ha slagit ut elnätet'), 2);
+expect('a claim confirmed by the government counts', lv('Regeringen pekar ut GRU; hackergruppen tog på sig angreppet som slog ut elnätet'), 7);
+expect('effect unclear: no level', lv('Cyberhotet mot Europa ökar enligt experter'), null);
+expect('IT-hot topic is cyber', isCyber('Något', ['IT-hot']), true);
+expect('sanctions are not cyber', isCyber('EU enas om sanktionspaket', ['Sanktioner']), false);
+expect('cyber is a section the spec keeps', SECTION_KEYS.includes('cyber'), true);
+expect('a cyber item keeps its level', cleanSpec({ ...{ from: '2026-11-26', to: '2026-12-02' }, sections: { cyber: { mode: 'med', items: [
+  { id: 'c1', date: '2026-12-01', title: 'Angrepp', text: 'x', value: 7, tags: ['Cybernivå 7: fysisk verkan, utpekad aktör'] }] } } }).sections.cyber.items[0].value, 7);
 
 const item = (i, extra = {}) => ({ id: `e${i}`, date: '2026-12-01', title: `Händelse ${i}`, text: 'Text', refs: [
   { outlet: 'Reuters', title: 'T', url: 'https://www.reuters.com/x', date: '2026-12-01' },
