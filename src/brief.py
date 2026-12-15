@@ -764,7 +764,7 @@ def run(brief_id: str) -> int:
 
 
 DEFAULT_MODES = {   # the app's own defaults (webapp/public/app.js, viewBrief)
-    "index": ("med", True), "events": ("fokus", True), "incidents": ("med", True), "forces": ("med", True),
+    "index": ("med", True), "events": ("fokus", True), "cyber": ("med", False), "incidents": ("med", True), "forces": ("med", True),
     "strikes": ("med", True), "authorities": ("med", False), "courses": ("med", False),
 }
 
