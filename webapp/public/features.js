@@ -17,6 +17,10 @@ export const AREAS = [
 ];
 
 export const FEATURES = [
+  { id: 'cyber-skala', area: 'idag', title: 'Cyberangrepp bedöms efter sin verkan', href: '#/om?s=index', added: '2026-12-15',
+    desc: 'Hotindexets skala har nu en rad för cyberangrepp i varje band. Ett angrepp som regeringar pekat ut och som slagit ut el, vatten, sjukhus eller transporter väger lika tungt som en kinetisk incident på Nato-mark (band 7), och ett som dödar lika tungt som dödligt våld (band 8). Intrång utan verkan och hackergruppers egna påståenden höjer inte indexet. Är verkan oklar väljs det lägre bandet.', keywords: 'cyber cyberangrepp it-hot hotindex skala band kinetisk infrastruktur strömavbrott' },
+  { id: 'farre-varningar', area: 'admin', title: 'Färre falska "delvis" på statussidan', href: '#/admin', added: '2026-12-15', admin: true,
+    desc: 'När en Gemini-modell är överbelastad och en annan Gemini-modell tar över är det nu en notering, inte en varning, så körningen räknas inte längre som delvis. Bara när huvudmodellen måste gå ner till en lättare modell, eller till en reserv utanför Gemini, blir det en varning. ACLED:s kända 403 (kontots nivå ger ingen data) varnar inte längre varje dag.', keywords: 'status delvis varning modell gemini acled körning' },
   { id: 'sakerhet-arbetsfloden', area: 'admin', title: 'Låsta arbetsflöden och hemlighetskontroll', href: '#/admin', added: '2026-12-05', admin: true,
     desc: 'GitHub-jobben använder låsta versioner av sina tillägg, minsta behörighet och ingen sparad inloggning efter hämtningen. Cloudflare-nyckeln finns bara i själva driftsättningen. Varje driftsättning kontrollerar först att repot saknar nycklar, tokens och riktiga e-postadresser. Webbläsaren tvingas till HTTPS. Dependabot föreslår säkerhetsuppdateringar varje vecka.', keywords: 'säkerhet github actions hemligheter nycklar dependabot https behörighet' },
   { id: 'telegramlogg-varje-timme', area: 'admin', title: 'Telegramloggen körs varje timme igen', href: '#/admin', added: '2026-12-03', admin: true,

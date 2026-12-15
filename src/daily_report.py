@@ -362,8 +362,12 @@ UKRAINE_ONLY_MAX = 1          # of the day's events; the rest go to also_reporte
 # of the band below (4 Nov: a Polish border operation and Norwegian
 # reinforcements were scored band 7).
 BAND_CONDITION_WORDS = {
+    # Version 3.71: a cyberattack with physical effect counts as a kinetic
+    # incident (config/methodology.json, index_anchors 7).
     7: re.compile(r"article\s*4|artikel\s*4|kinetic|kinetisk|struck|impact|crash|explo|shot down on|downed on|"
-                  r"fell on|landed on|on nato (soil|territory)", re.I),
+                  r"fell on|landed on|on nato (soil|territory)|"
+                  r"power outage|blackout|outage|knocked out|taken offline|physical (effect|damage)|"
+                  r"str\u00f6mavbrott|driftstopp|slogs ut", re.I),
     8: re.compile(r"fatal|killed|dead|death|casualt|exchange of fire|fired on|d\u00f6d", re.I),
     9: re.compile(r"article\s*5|artikel\s*5|sustained|exchange", re.I),
     10: re.compile(r"\bwar\b|krig", re.I),

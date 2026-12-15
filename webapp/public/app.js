@@ -1813,7 +1813,7 @@ function verdictButtons(onPick, middle) {
 // What each value means (review 2): the claim as the source states it,
 // not the outlet's reputation.
 const VERDICT_SCALE = [
-  [2, 'Mycket trovärdig', 'Källan visar själv att det stämmer: egna uppgifter, dokument, bild eller namngivna vittnen.'],
+  [2, 'Mycket trovärdig', 'Källan visar själv att det stämmer: egna uppgifter, dokument, bild eller namngivna vittnen. Cyber: intrång, datastöld, överbelastningsattacker mot webbplatser, hackergruppers egna påståenden.'],
   [1, 'Trovärdig', 'Källan återger påståendet sakligt och med stöd, men utan egen bekräftelse.'],
   [-1, 'Tveksam', 'Källan ger svagt stöd: anonyma uppgifter, andrahandsuppgifter eller en rubrik som säger mer än texten.'],
   [-2, 'Inte trovärdig', 'Källan stöder inte påståendet, motsäger det eller har uppenbart fel.'],
@@ -6140,6 +6140,10 @@ function runsSection(runs) {
 // What has changed, newest first. Added to by hand with each change worth
 // telling the admins about.
 const RELEASE_NOTES = [
+  ['2026-12-15', 'Cyberangrepp i hotindexets skala', [
+    'Cyberangrepp bedöms nu efter sin verkan: ett utpekat angrepp som slår ut kritisk infrastruktur väger som en kinetisk incident (band 7), ett som dödar som dödligt våld (band 8). Skalan under Om visar cyberraden i varje band.',
+    'Statussidan: byte mellan Gemini-modeller och ACLED:s kända 403 räknas inte längre som delvis körning.',
+  ]],
   ['2026-12-05', 'Säkrare driftsättning', [
     'GitHub-jobben är låsta till fasta versioner av sina tillägg och har minsta möjliga behörighet. Varje driftsättning stoppas om repot innehåller en nyckel eller en riktig e-postadress. Appen kräver HTTPS.',
   ]],
@@ -6494,12 +6498,12 @@ const INDEX_SCALE = [
   [1, 'Fred', 'Normala diplomatiska och ekonomiska förbindelser, inga påtryckningar.'],
   [2, 'Friktion', 'Fientlig retorik och vanligt spionage, men inga operationer mot Nato- eller EU-mål.'],
   [3, 'Politisk krigföring', 'Ihållande desinformation och valpåverkan, men inga fysiska följder.'],
-  [4, 'Gråzon', 'Sabotage som kan förnekas, GPS-störningar, kränkningar av luftrum. Inga dödsoffer på Nato- eller EU-mark.'],
-  [5, 'Aktiv hybridkonflikt', 'Statsstyrt sabotage på Nato- eller EU-mark som regeringar pekar ut Ryssland för; pågående ombudskrig.'],
-  [6, 'Skärpt hybridkonflikt', 'Nato-länder svarar militärt (avvisningar, nedskjutningar), sabotage med risk för dödsoffer, ändrad styrkeplacering.'],
-  [7, 'Förkris', 'Konsultationer enligt artikel 4, eller militära incidenter på Nato-territorium utan dödsoffer; synliga förstärkningar.'],
-  [8, 'Kris', 'Dödsoffer på Nato- eller EU-territorium genom rysk handling, eller begränsad direkt eldväxling mellan ryska styrkor och Nato.'],
-  [9, 'Randen till krig', 'Ihållande direkta strider mellan Ryssland och ett Nato-land; artikel 5 övervägs.'],
+  [4, 'Gråzon', 'Sabotage som kan förnekas, GPS-störningar, kränkningar av luftrum. Inga dödsoffer på Nato- eller EU-mark. Cyber: störning som går att återställa, t.ex. utpressningsvirus som stoppar en kommun eller ett företag i timmar.'],
+  [5, 'Aktiv hybridkonflikt', 'Statsstyrt sabotage på Nato- eller EU-mark som regeringar pekar ut Ryssland för; pågående ombudskrig. Cyber: en statlig aktör som regeringar pekat ut finns inne i kritisk infrastruktur, utan störning.'],
+  [6, 'Skärpt hybridkonflikt', 'Nato-länder svarar militärt (avvisningar, nedskjutningar), sabotage med risk för dödsoffer, ändrad styrkeplacering. Cyber: ett utpekat angrepp som kortvarigt eller lokalt stört kritisk infrastruktur.'],
+  [7, 'Förkris', 'Konsultationer enligt artikel 4, eller militära incidenter på Nato-territorium utan dödsoffer; synliga förstärkningar. Cyber: ett utpekat angrepp med fysisk verkan – strömavbrott, stoppat vatten, sjukhus, järnväg eller hamnar ur drift – utan dödsoffer.'],
+  [8, 'Kris', 'Dödsoffer på Nato- eller EU-territorium genom rysk handling, eller begränsad direkt eldväxling mellan ryska styrkor och Nato. Cyber: ett angrepp som orsakat dödsfall.'],
+  [9, 'Randen till krig', 'Ihållande direkta strider mellan Ryssland och ett Nato-land; artikel 5 övervägs. Cyber: ihållande angrepp som slår ut nationell infrastruktur; artikel 5 övervägs.'],
   [10, 'Krig', 'Öppet krig mellan Ryssland och Nato/EU.'],
 ];
 

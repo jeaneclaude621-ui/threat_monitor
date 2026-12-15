@@ -218,7 +218,12 @@ def fetch(since: str, until: str, label: str, get=None, tok=None) -> dict:
         rows = read(tok, since, until, get=get)
     except urllib.error.HTTPError as e:
         rec["status"] = "no_access" if e.code in (401, 403) else f"http_{e.code}"
-        print(f"  ! ACLED: {e.code} - {'the account tier gives no event data' if e.code == 403 else 'sign-in failed' if e.code == 401 else 'failed'}")
+        if e.code == 403:
+            # Version 3.71: the account's tier gives no event data - known and
+            # unchanged, so a note, not a daily warning.
+            print("  Note: ACLED 403 - the account tier gives no event data")
+        else:
+            print(f"  ! ACLED: {e.code} - {'sign-in failed' if e.code == 401 else 'failed'}")
         st.setdefault("runs", []).append(rec); st["status"] = rec["status"]; save_state(st)
         return rec
     except Exception as e:

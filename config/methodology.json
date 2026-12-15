@@ -1,6 +1,6 @@
 {
-  "version": 3,
-  "last_updated": "2026-10-09",
+  "version": 4,
+  "last_updated": "2026-12-15",
   "scale_definition": "1 = peace. 5 = active gray-zone/hybrid conflict. 10 = open Russia-NATO/EU war. Use index_anchors for the level in between - each band names the observable condition that must be met.",
   "credibility_scale": "1 = unverified/single unreliable source. 10 = confirmed by 10+ independent outlets.",
   "tiers": [
@@ -131,17 +131,17 @@
   ],
   "index_anchors": {
     "1": "Peace. Normal diplomatic and economic relations; no coercive activity.",
-    "2": "Friction. Hostile rhetoric and routine espionage; no operations against NATO/EU targets.",
+    "2": "Friction. Hostile rhetoric and routine espionage; no operations against NATO/EU targets. Cyber: intrusions and data theft, DDoS on websites, hacktivist claims.",
     "3": "Political warfare. Sustained disinformation and election interference; no physical effects.",
-    "4": "Gray-zone pressure. Deniable sabotage, GPS jamming, airspace probing; no casualties on NATO/EU soil.",
-    "5": "Active hybrid conflict. State-directed sabotage on NATO/EU soil attributed by governments; proxy war ongoing.",
-    "6": "Intensified hybrid. NATO members respond militarily (interceptions, shootdowns); attributed sabotage with casualty risk; force posture changes.",
-    "7": "Pre-crisis. Article 4 consultations, or kinetic incidents on NATO territory without fatalities; visible reinforcement.",
-    "8": "Crisis. Fatalities on NATO/EU territory from Russian action, or direct limited fire exchange between Russian and NATO forces.",
-    "9": "Brink. Sustained direct military exchange between Russia and a NATO member; Article 5 under active consideration.",
+    "4": "Gray-zone pressure. Deniable sabotage, GPS jamming, airspace probing; no casualties on NATO/EU soil. Cyber: reversible disruption - ransomware or DDoS stopping a municipality, company or service for hours.",
+    "5": "Active hybrid conflict. State-directed sabotage on NATO/EU soil attributed by governments; proxy war ongoing. Cyber: a state actor attributed by governments inside critical infrastructure (pre-positioning), no disruption.",
+    "6": "Intensified hybrid. NATO members respond militarily (interceptions, shootdowns); attributed sabotage with casualty risk; force posture changes. Cyber: an attributed attack that briefly or locally disrupted critical infrastructure.",
+    "7": "Pre-crisis. Article 4 consultations, or kinetic incidents on NATO territory without fatalities; visible reinforcement. Cyber: an attributed attack with physical effect - a power outage, water stopped, hospitals, rail or ports knocked out, or physical damage - without fatalities.",
+    "8": "Crisis. Fatalities on NATO/EU territory from Russian action, or direct limited fire exchange between Russian and NATO forces. Cyber: an attack that caused fatalities.",
+    "9": "Brink. Sustained direct military exchange between Russia and a NATO member; Article 5 under active consideration. Cyber: sustained attacks knocking out national critical infrastructure, Article 5 under consideration.",
     "10": "Open Russia-NATO/EU war."
   },
-  "index_scoring_note": "Score the Russia-NATO/EU relationship, not the intensity of the war in Ukraine. Severe fighting inside Ukraine does not by itself raise this index above 5-6; what moves it is what happens to NATO/EU members and forces. The index must be able to fall: if the evidence for a previous level has weakened, say so and lower it.",
+  "index_scoring_note": "Score the Russia-NATO/EU relationship, not the intensity of the war in Ukraine. Severe fighting inside Ukraine does not by itself raise this index above 5-6; what moves it is what happens to NATO/EU members and forces. The index must be able to fall: if the evidence for a previous level has weakened, say so and lower it. Cyberattacks are scored by their effect, as the physical acts of the same band: an attack that knocks out critical infrastructure counts as a kinetic incident, one that kills as lethal force (NATO: a cyberattack can trigger Article 5). It moves the band only when (1) Russia's responsibility is attributed by a government or security service, or reported by two independent tier 1-2 sources, and (2) the effect itself is confirmed, not only the target; a hacktivist group's own claim never counts. When the effect is unclear, choose the lower band and say so.",
   "index_placement_rule": "Placement within the band is not free. LOW (band -0.5 to -0.2): the band's condition is only just met - one of its listed conditions, or conditions that are weakening or ageing. MID (band -0.1 to +0.1): the band's condition is clearly met - several of its listed conditions, or one firmly and recently. HIGH (band +0.2 to +0.5): the band is met AND at least one condition of the next band up is partially present. Name the band conditions you rely on and, for HIGH, the next-band condition; without a named next-band condition the index is at most band +0.1.",
   "named_sources": [
     {

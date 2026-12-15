@@ -1562,3 +1562,17 @@ Merged one at a time, each tested in Actions after it reached main:
 - **requirements.txt:** httpx >= 0.29, Pillow >= 13 (both were already installed; only the floor rose) and google-genai 3.x.
 - **google-genai 3** sends with httpx2, whose `TransportError` does not subclass httpx's. `common.transport_errors()` returns both, so a dropped connection is still retried (tests/test_common_transport.py).
 - **Test runs** (`run_job.py --test`, quiet jobs too) now print "Push access to the code repo" as well. It is a dry-run push with checkout's token, which the morning run uses for its images.
+
+
+## Version 3.71: cyberattacks by their effect; fewer false "partial"
+
+**Cyber in the index scale** (`config/methodology.json` version 4, `index_anchors` and `index_scoring_note`):
+- Each of bands 2 and 4-9 has a "Cyber:" sentence. A cyberattack is scored as the physical act of the same effect. Intrusion, data theft and DDoS on websites are band 2. Reversible disruption is band 4. Attributed pre-positioning in critical infrastructure is band 5. Brief or local disruption is band 6. Physical effect without fatalities (power, water, hospitals, rail, ports, physical damage) is band 7. Fatalities are band 8. Sustained attacks on national infrastructure are band 9.
+- It moves the band only when Russia's responsibility is attributed (a government or security service, or two independent tier 1-2 sources) and the effect is confirmed. A hacktivist claim never counts. An unclear effect gives the lower band.
+- `daily_report.BAND_CONDITION_WORDS[7]` also accepts cyber effects (power outage, blackout, outage, knocked out, taken offline, physical effect/damage, strömavbrott, driftstopp, slogs ut). Band 8 already needs a fatality word.
+- The app's `INDEX_SCALE` (Om) shows the same rows in Swedish. Tests: `tests/test_cyber_scale.py`.
+- Event scores are unchanged: they measure credibility, not severity.
+
+**Warnings:**
+- `common.ask_model`: the flash chain's switch to another Gemini model, and a light model handing its call to another Gemini model, print "Note:" instead of "!". The run is no longer `partial` for them. The main model stepping down to a lighter model, and any reserve outside Gemini, are still warnings.
+- `acled.fetch`: a 403 (the account tier gives no event data) prints a note. 401 and other errors are still warnings.

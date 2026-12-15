@@ -370,14 +370,16 @@ def ask_model(prompt: str, system: str = None, max_tokens: int = 2000, model: st
             for alt in flash_chain():
                 if alt in _chain_down:
                     continue
-                print(f"  ! {name} unavailable ({str(e0)[:120]}); trying {alt} (flash chain)")
+                # Version 3.71: a note, not a warning - another Gemini flash
+                # model of the same kind takes the call; the run is not partial.
+                print(f"  Note: {name} unavailable ({str(e0)[:120]}); trying {alt} (flash chain)")
                 try:
                     response = _generate_with_retry(get_client(), prompt, config, alt)
                     used = alt
                     break
                 except ModelUnavailable as ec:
                     _chain_down.add(alt)
-                    print(f"  ! {alt} unavailable too ({str(ec)[:120]})")
+                    print(f"  Note: {alt} unavailable too ({str(ec)[:120]})")
                 except Exception as ec:
                     _chain_down.add(alt)
                     print(f"  ! {alt} failed ({type(ec).__name__}: {str(ec)[:120]})")
@@ -386,7 +388,11 @@ def ask_model(prompt: str, system: str = None, max_tokens: int = 2000, model: st
     except ModelUnavailable as e:
         if not fallback or fallback == name:
             raise NoModelAvailable(str(e)) from e
-        print(f"  ! {name} unavailable ({str(e)[:160]}); this call runs on {fallback} (reserve model)")
+        # Version 3.71: only the main model's step down to a lighter one is a
+        # warning (it lowers the quality); the light model handing its call
+        # to another Gemini model is a note.
+        mark = "!" if name == MODEL else "Note:"
+        print(f"  {mark} {name} unavailable ({str(e)[:160]}); this call runs on {fallback} (reserve model)")
         try:
             response = _generate_with_retry(get_client(), prompt, config, fallback)
             used = fallback
