@@ -17,6 +17,8 @@ export const AREAS = [
 ];
 
 export const FEATURES = [
+  { id: 'farre-delvis', area: 'admin', title: 'Morgonkörningen markeras inte längre som delvis för externa störningar', href: '#/admin', added: '2026-12-23', admin: true,
+    desc: 'När Google News begränsar antalet anrop, när ACLED ger ett tomt svar eller när ett platsuppslag i OpenStreetMap misslyckas blir det nu en notering i loggen i stället för en varning. Körningen markeras därför inte som delvis. Avbrutna modellanrop, flöden som inte svarar och reducerade rapporter markeras fortfarande.', keywords: 'delvis partial varning körning status google news acled openstreetmap' },
   { id: 'firms-ger-upp', area: 'admin', title: 'Morgonkörningen fastnar inte när NASA:s branddata är nere', href: '#/admin', added: '2026-12-23', admin: true,
     desc: 'Svarar inte FIRMS (NASA:s satellitdata om bränder) stängs kontrollen av efter tre misslyckade anrop i rad, och de okontrollerade anfallen väntar till nästa körning. Den 19 december väntade körningen en minut per anrop tills GitHub stoppade den efter 90 minuter; rapporten hade då redan sparats.', keywords: 'firms nasa brand satellit körning stoppad tidsgräns morgonrapport' },
   { id: 'cyberbedomning-pdf', area: 'idag', title: 'Cyberbedömning i veckoorienteringen', href: '#/veckorapport', added: '2026-12-15',

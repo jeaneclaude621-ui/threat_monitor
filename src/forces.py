@@ -761,7 +761,8 @@ def locate_other(state: dict, lookup=None, pause: float = 1.1, overpass=None, ag
                 try:
                     site = find_site(o, hit, overpass)
                 except Exception as e:
-                    print(f"  ! Places: OpenStreetMap features near {o['place']}: {type(e).__name__}")
+                    # Version 3.74: a note - the place keeps its town position.
+                    print(f"  Note: Places: OpenStreetMap features near {o['place']}: {type(e).__name__}; town position kept")
                     site = None
                 if site:
                     hit = site

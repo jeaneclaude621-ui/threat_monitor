@@ -126,11 +126,15 @@ def google_news(query: str, lang: str = "en", days: int = 1) -> list:
         except Exception as e:
             code = getattr(e, "code", None)
             if wait == 30 or not (code == 429 or (isinstance(code, int) and code >= 500)):
-                print(f"  ! Google News search failed for {query!r} ({type(e).__name__}: {str(e)[:100]})")
+                # Version 3.74: a note, not a "!" warning. Google News rate-limits
+                # in bursts almost every morning; one search of hundreds (or the
+                # rest of the base sweep) missing does not make the run partial -
+                # a report that really lacks material says "reducerad rapport".
+                print(f"  Note: Google News search failed for {query!r} ({type(e).__name__}: {str(e)[:100]})")
                 _google_fails += 1
                 if _google_fails >= GOOGLE_OFF_AFTER:
                     _google_off = True
-                    print(f"  ! Google News off for the rest of this run ({_google_fails} failed searches in a row)")
+                    print(f"  Note: Google News off for the rest of this run ({_google_fails} failed searches in a row)")
                 return []
     _google_fails = 0
     out = []

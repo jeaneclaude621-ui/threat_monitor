@@ -226,6 +226,13 @@ def fetch(since: str, until: str, label: str, get=None, tok=None) -> dict:
             print(f"  ! ACLED: {e.code} - {'sign-in failed' if e.code == 401 else 'failed'}")
         st.setdefault("runs", []).append(rec); st["status"] = rec["status"]; save_state(st)
         return rec
+    except json.JSONDecodeError as e:
+        # Version 3.74: an empty, non-JSON answer is how the account tier
+        # without event data answers since Dec 2026 - a note like the 403.
+        rec["status"] = "no_data"
+        print(f"  Note: ACLED gave an empty answer ({type(e).__name__}) - the account tier gives no event data")
+        st.setdefault("runs", []).append(rec); st["status"] = rec["status"]; save_state(st)
+        return rec
     except Exception as e:
         rec["status"] = f"failed: {type(e).__name__}"
         print(f"  ! ACLED failed: {type(e).__name__}: {str(e)[:160]}")

@@ -1608,3 +1608,19 @@ On 19 Dec 2026 FIRMS answered nothing. Every request waited 60 s, and the mornin
 - Nothing is marked as checked, so the attacks are checked on the next run. A successful request resets the count.
 - The request timeout is now 30 s.
 - Tests: `tests/test_firms_down.py`.
+
+
+
+## Version 3.74: external noise is a note, not a "partial"
+
+Every morning run from 15 to 23 Dec 2026 was marked partial, although each report was complete. The cause was external services:
+
+- Google News answered 429 or 503 to single searches, mostly in the forces base sweep, and was then switched off for the rest of the run.
+- ACLED answered with an empty body. This is the account tier without event data, like the 403 handled in 3.71.
+- An OpenStreetMap facility lookup failed. The place keeps its town position.
+
+These now print `Note:` instead of `!`, so they are kept in the log but not in the run's warnings. ACLED's empty answer gives the status `no_data`.
+
+The following still make a run partial: a "reducerad rapport", the reserve model, a survey call that failed, a feed that failed, and FIRMS that is unreachable. Checked against the warnings stored for the last 10 days: only the 16 Dec morning run (its survey call failed) and the authorities run on 14 Dec (MCF feed timeout) would still be partial.
+
+Tests: `tests/test_fewer_partials.py`.

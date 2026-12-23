@@ -6143,6 +6143,7 @@ function runsSection(runs) {
 // telling the admins about.
 const RELEASE_NOTES = [
   ['2026-12-23', 'Stabilare morgonkörning', [
+    'Externa störningar som återkommer varje morgon (begränsningar i Google News, ACLED:s tomma svar, uppslag i OpenStreetMap) markerar inte längre körningen som delvis.',
     'När NASA:s branddata (FIRMS) inte svarar ger morgonkörningen upp efter tre försök i stället för att vänta tills GitHub stoppar den.',
   ]],
   ['2026-12-15', 'Cyberbedömning i veckoorienteringen', [
