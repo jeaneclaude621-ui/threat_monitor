@@ -6142,6 +6142,9 @@ function runsSection(runs) {
 // What has changed, newest first. Added to by hand with each change worth
 // telling the admins about.
 const RELEASE_NOTES = [
+  ['2026-12-23', 'Stabilare morgonkörning', [
+    'När NASA:s branddata (FIRMS) inte svarar ger morgonkörningen upp efter tre försök i stället för att vänta tills GitHub stoppar den.',
+  ]],
   ['2026-12-15', 'Cyberbedömning i veckoorienteringen', [
     'Nytt avsnitt i veckoorienteringen: periodens cyberangrepp och myndigheternas cyberbesked med nivå enligt cyberskalan. Valt som standard; går att välja bort under Underlag.',
   ]],

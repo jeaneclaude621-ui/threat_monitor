@@ -120,7 +120,7 @@ def _ranges(start: date, days: int):
 
 def _get(url: str) -> str:
     req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=60) as r:
+    with urllib.request.urlopen(req, timeout=30) as r:
         return r.read().decode("utf-8", "replace")
 
 
@@ -150,6 +150,16 @@ class KeyRefused(Exception):
     pass
 
 
+class FirmsDown(Exception):
+    """Version 3.73: FAIL_LIMIT requests in a row failed. On 19 Dec 2026 FIRMS
+    answered nothing and each request waited a minute, until GitHub stopped
+    the morning run after 90 minutes; now the rest waits for the next run."""
+
+
+FAIL_LIMIT = 3
+_fails = [0]
+
+
 def _fetch(get, key, lat, lon, radius, first: date, days: int):
     """FIRMS rows for `days` days from `first`, all sources; None when
     every request failed."""
@@ -163,10 +173,14 @@ def _fetch(get, key, lat, lon, radius, first: date, days: int):
                     raise KeyRefused(text.strip()[:60])
                 rows += parse(text)
                 ok = True
+                _fails[0] = 0
             except KeyRefused:
                 raise
             except Exception as ex:
+                _fails[0] += 1
                 print(f"  ! FIRMS {source}: {type(ex).__name__}")
+                if _fails[0] >= FAIL_LIMIT:
+                    raise FirmsDown(f"{_fails[0]} requests in a row failed") from ex
     return rows if ok else None
 
 
@@ -181,6 +195,7 @@ def run(state: dict, today: date = None, key: str = None, get=None, dry_run: boo
         return 0
     get = get or _get
     found = 0
+    _fails[0] = 0
     for b, e, radius in todo:
         start = date.fromisoformat(e["date"][:10])
         if dry_run:
@@ -191,6 +206,10 @@ def run(state: dict, today: date = None, key: str = None, get=None, dry_run: boo
             before = _fetch(get, key, b["lat"], b["lon"], radius, start - timedelta(days=BASELINE_DAYS), BASELINE_DAYS)
         except KeyRefused as ex:
             print(f"  ! FIRMS: the key was refused ({ex})")
+            return found
+        except FirmsDown as ex:
+            print(f"  ! FIRMS unreachable ({ex}) - off for the rest of this run; "
+                  f"the unchecked attacks wait for the next run")
             return found
         if before is None:
             # Without the normal level a detection means nothing: checked

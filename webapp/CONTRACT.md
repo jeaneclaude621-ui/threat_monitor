@@ -1597,3 +1597,14 @@ A new brief section, `cyber`, in `SECTION_KEYS` (webapp/src/brief.js), `BRIEF_SE
 The level is a reading of the text, marked preliminary in the app. The model sees it in the brief prompt.
 
 **PDF:** each item shows its level after the title. The heading says "nivå enligt cyberskalan, läst ur texten". Tests: `webapp/scripts/brief_test.mjs` (levels) and `tests/test_brief.py` (PDF and slide).
+
+
+
+## Version 3.73: FIRMS gives up when it is down
+
+On 19 Dec 2026 FIRMS answered nothing. Every request waited 60 s, and the morning run's forces check went on until GitHub's 90-minute limit stopped it. The report had been saved at 03:13, but the run was reported as failed.
+
+- `forces_firms._fetch` counts failed requests in a row. After `FAIL_LIMIT` (3) it raises `FirmsDown`, and `run` prints one warning and returns.
+- Nothing is marked as checked, so the attacks are checked on the next run. A successful request resets the count.
+- The request timeout is now 30 s.
+- Tests: `tests/test_firms_down.py`.

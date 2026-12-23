@@ -17,6 +17,8 @@ export const AREAS = [
 ];
 
 export const FEATURES = [
+  { id: 'firms-ger-upp', area: 'admin', title: 'Morgonkörningen fastnar inte när NASA:s branddata är nere', href: '#/admin', added: '2026-12-23', admin: true,
+    desc: 'Svarar inte FIRMS (NASA:s satellitdata om bränder) stängs kontrollen av efter tre misslyckade anrop i rad, och de okontrollerade anfallen väntar till nästa körning. Den 19 december väntade körningen en minut per anrop tills GitHub stoppade den efter 90 minuter; rapporten hade då redan sparats.', keywords: 'firms nasa brand satellit körning stoppad tidsgräns morgonrapport' },
   { id: 'cyberbedomning-pdf', area: 'idag', title: 'Cyberbedömning i veckoorienteringen', href: '#/veckorapport', added: '2026-12-15',
     desc: 'Veckoorienteringen har ett nytt avsnitt, Cyberbedömning: periodens cyberangrepp och myndigheternas cyberbesked, var och en med nivå enligt hotindexets cyberskala. Verkan avgör, och bara ett angrepp som regeringar pekat ut når sin verkans band: strömavbrott eller annan fysisk verkan är nivå 7, dödsfall nivå 8, intrång utan störning, eller ett utpekat angrepp vars verkan inte är bekräftad, nivå 5. Hackergruppers egna påståenden stannar på nivå 2. Nivån läses ur texten och är preliminär. Finns i PDF:en och presentationen.', keywords: 'cyber cyberbedömning veckoorientering pdf presentation it-hot nivå skala' },
   { id: 'cyber-skala', area: 'idag', title: 'Cyberangrepp bedöms efter sin verkan', href: '#/om?s=index', added: '2026-12-15',
