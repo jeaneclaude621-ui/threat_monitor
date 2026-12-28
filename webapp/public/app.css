@@ -1435,3 +1435,8 @@ span.feat-glow { min-height: 22px; padding: 0 9px; font-size: 12px; }
 .actor-row { align-items: flex-start; gap: 10px; }
 .actor-row input[type=checkbox] { width: 20px; height: 20px; margin-top: 2px; flex: none; }
 .actor-more summary { cursor: pointer; margin-top: 4px; color: var(--muted, #8a93a3); }
+
+/* Version 3.75: an event's structured details */
+.meta-dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0 0 10px; font-size: 14px; }
+.meta-dl dt { color: var(--muted, #667); }
+.meta-dl dd { margin: 0; }

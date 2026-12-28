@@ -17,6 +17,12 @@ export const AREAS = [
 ];
 
 export const FEATURES = [
+  { id: 'handelse-uppgifter', area: 'rapport', title: 'Uppgifter om varje händelse: när, vem, vapen, döda och uttalanden', href: '#/', added: '2026-12-28',
+    desc: 'Händelserna i morgonrapporten får en ny ruta, Uppgifter. Där står när det faktiskt hände (inte bara när det rapporterades), vem som pekas ut och av vem, vilka vapen som nämns, dödade och skadade, samt uttalanden med citat och källa. Administratörer ser också vilka personer, företag och fartyg som är inblandade. Uppgifterna sparas vid varje körning.', keywords: 'uppgifter metadata datum inträffade attribution utpekad vapen döda skadade uttalanden citat' },
+  { id: 'aktorer-uttalanden', area: 'admin', title: 'Aktörer: organisation, IMO, flagg, sanktioner och uttalanden', href: '#/aktorer', added: '2026-12-28', admin: true,
+    desc: 'Aktörslistan får organisation, alias, och för fartyg IMO, MMSI, flagg och sanktioner, och olika stavningar av samma namn slås ihop. Aktörerna läses nu direkt ur morgonrapporten. Nedanför listan finns uttalandena från perioden: vem som sa vad och när, sökbara och möjliga att exportera som JSON eller CSV.', keywords: 'aktörer entiteter imo mmsi flagg sanktioner alias uttalanden export' },
+  { id: 'nya-floden', area: 'admin', title: 'Fyra nya nyhetsflöden, Politico ut', href: '#/admin', added: '2026-12-28', admin: true,
+    desc: 'Anadolu (Europa), Militarnyi, UK Defence Journal och Euromaidan Press läses nu direkt. Politico Europe togs bort eftersom sajten nekar flödesläsare sedan 22 december; Politico hittas fortfarande via Google News.', keywords: 'rss flöden källor anadolu militarnyi uk defence journal euromaidan politico' },
   { id: 'farre-delvis', area: 'admin', title: 'Morgonkörningen markeras inte längre som delvis för externa störningar', href: '#/admin', added: '2026-12-23', admin: true,
     desc: 'När Google News begränsar antalet anrop, när ACLED ger ett tomt svar eller när ett platsuppslag i OpenStreetMap misslyckas blir det nu en notering i loggen i stället för en varning. Körningen markeras därför inte som delvis. Avbrutna modellanrop, flöden som inte svarar och reducerade rapporter markeras fortfarande.', keywords: 'delvis partial varning körning status google news acled openstreetmap' },
   { id: 'firms-ger-upp', area: 'admin', title: 'Morgonkörningen fastnar inte när NASA:s branddata är nere', href: '#/admin', added: '2026-12-23', admin: true,

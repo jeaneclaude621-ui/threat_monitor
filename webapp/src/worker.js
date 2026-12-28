@@ -328,6 +328,13 @@ async function dispatch(req, path, method, who) {
     if (!DATE_RE.test(date)) throw new HttpError(400, 'bad date');
     const row = await env.DB.prepare('SELECT data FROM reports WHERE date = ?').bind(date).first();
     if (!row) throw new HttpError(404, 'no report for that date');
+    // Version 3.75: the people and companies an event names stay with the
+    // admins, as on the actor page (Version 3.66).
+    if (who.role !== 'admin' && row.data.includes('"actors"')) {
+      const r = JSON.parse(row.data);
+      for (const e of r.events || []) delete e.actors;
+      return new Response(JSON.stringify(r), { status: 200, headers: apiHeaders() });
+    }
     return new Response(row.data, { status: 200, headers: apiHeaders() });
   }
 

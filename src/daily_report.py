@@ -1242,6 +1242,10 @@ def run_daily_report():
     # Version 3.48: the incident log from the same articles (one light call).
     import incidents
     incidents.run_safe(report_data, pool)
+    # Version 3.75: the events' structured metadata and statements, kept in
+    # data/event_meta.json - before the actors, whose upload carries the statements.
+    import event_meta
+    event_meta.run_safe()
     # Version 3.66: the actors the new incidents and events name (light model, at most 4 calls).
     import entities
     entities.run_safe()

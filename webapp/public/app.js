@@ -1709,6 +1709,7 @@ async function viewEvent(date, id) {
       unknown.length ? h('div', { class: 'card card-pad' },
         h('h2', { class: 'kicker amber' }, 'Vad vi inte vet'),
         h('ul', { class: 'bullets' }, unknown.map((k) => h('li', null, k)))) : null) : null,
+    eventMetaSection(e),
     h('section', { class: 'section' },
       h('h2', { class: 'kicker' }, 'Källor och artiklar'),
       e.articles.length && noLinkedSources(e) ? h('p', { class: 'small muted' }, 'Äldre format: källor utan länk') : null,
@@ -1730,6 +1731,45 @@ async function viewEvent(date, id) {
         e.articles.length && e.sources ? h('p', { class: 'small muted' }, `Källunderlag: ${e.sources}`) : null)),
     relatedSection(e, date, reports),
   );
+}
+
+// Version 3.75: when it happened, who is pointed out, weapons, casualties,
+// statements and the actors involved (src/event_meta.py). Older events have none.
+const ATTR_BY = { regering: 'regeringen', 'underrättelsetjänst': 'underrättelsetjänst', 'åklagare': 'åklagare', polis: 'polisen',
+  'militär': 'militären', 'internationell organisation': 'en internationell organisation', medier: 'medier', 'självtillskrivet': 'aktören själv' };
+const STATEMENT_KIND = { hot: 'Hot', anklagelse: 'Anklagelse', attribution: 'Utpekande', 'förnekelse': 'Förnekelse', besked: 'Besked', varning: 'Varning', krav: 'Krav' };
+function eventMetaSection(e) {
+  const rows = [];
+  if (e.occurred) rows.push(['Inträffade', dateLong(e.occurred)]);
+  const a = e.attribution;
+  if (a && (a.attributed_to || a.by_name || a.by)) {
+    rows.push(['Utpekad', [a.attributed_to || 'ingen namngiven', a.confidence && a.confidence !== 'ingen' ? `(${a.confidence})` : null,
+      a.by_name ? `enligt ${a.by_name}` : a.by && ATTR_BY[a.by] ? `enligt ${ATTR_BY[a.by]}` : null].filter(Boolean).join(' ')]);
+  }
+  if (Array.isArray(e.weapons) && e.weapons.length) rows.push(['Vapen', e.weapons.join(', ')]);
+  const c = e.casualties;
+  if (c && (c.killed != null || c.injured != null)) {
+    rows.push(['Dödade/skadade', [c.killed != null ? `${c.killed} dödade` : null, c.injured != null ? `${c.injured} skadade` : null].filter(Boolean).join(', ')]);
+  }
+  // Named people stay with the admins, as on the actor page (Version 3.66).
+  const actors = isAdmin() && Array.isArray(e.actors) ? e.actors : [];
+  if (actors.length) {
+    rows.push(['Inblandade', actors.map((x) => [x.name, x.role ? `(${x.role})` : null,
+      x.organisation ? `– ${x.organisation}` : null, x.imo ? `IMO ${x.imo}` : null, x.flag ? `flagg ${x.flag}` : null,
+      (x.sanctioned_by || []).length ? `sanktionerad av ${x.sanctioned_by.join(', ')}` : null].filter(Boolean).join(' ')).join('; ')]);
+  }
+  const st = Array.isArray(e.statements) ? e.statements : [];
+  if (!rows.length && !st.length) return null;
+  return h('section', { class: 'section' },
+    h('h2', { class: 'kicker' }, 'Uppgifter'),
+    h('div', { class: 'card card-pad' },
+      rows.length ? h('dl', { class: 'meta-dl' }, rows.map(([k, v]) => [h('dt', null, k), h('dd', null, v)])) : null,
+      st.length ? h('div', null, h('h3', { class: 'kicker' }, 'Uttalanden'),
+        h('ul', { class: 'bullets' }, st.map((s) => h('li', null,
+          h('b', null, `${STATEMENT_KIND[s.kind] || 'Uttalande'} – ${s.who}`), s.role ? h('span', { class: 'muted' }, `, ${s.role}`) : null,
+          s.date ? h('span', { class: 'muted' }, ` (${dateShort(s.date)})`) : null, ': ',
+          h('q', null, s.quote), ' ', refLinks(s.refs, e))))) : null,
+      h('p', { class: 'small muted' }, 'Läst ur artiklarna av AI. Inte verifierat.')));
 }
 
 // known_sv is [{text, refs: [article id]}] since #9, or plain strings in
@@ -3263,8 +3303,13 @@ function actorGroups(mentions, from, to) {
   for (const m of mentions) {
     if (m.date < from || m.date > to) continue;
     let g = by.get(m.key);
-    if (!g) { g = { key: m.key, names: new Map(), types: new Map(), nats: new Set(), roles: new Set(), items: new Map() }; by.set(m.key, g); }
+    if (!g) { g = { key: m.key, names: new Map(), types: new Map(), nats: new Set(), roles: new Set(), items: new Map(),
+      orgs: new Set(), imo: null, mmsi: null, flag: null, sanc: new Set() }; by.set(m.key, g); }
     g.names.set(m.name, (g.names.get(m.name) || 0) + 1);
+    for (const al of m.aliases || []) if (!g.names.has(al)) g.names.set(al, 0);
+    if (m.organisation) g.orgs.add(m.organisation);
+    g.imo = g.imo || m.imo || null; g.mmsi = g.mmsi || m.mmsi || null; g.flag = g.flag || m.flag || null;
+    for (const s of m.sanctioned_by || []) g.sanc.add(s);
     g.types.set(m.type, (g.types.get(m.type) || 0) + 1);
     if (m.nationality) g.nats.add(m.nationality);
     g.roles.add(m.role);
@@ -3275,6 +3320,7 @@ function actorGroups(mentions, from, to) {
     const items = [...g.items.values()].sort((a, b) => (a.date < b.date ? 1 : -1));
     return { key: g.key, name: top(g.names), aliases: [...g.names.keys()].filter((n) => n !== top(g.names)), type: top(g.types),
       nats: [...g.nats], roles: ACTOR_ROLE_ORDER.filter((r) => g.roles.has(r)), count: items.length,
+      orgs: [...g.orgs], imo: g.imo, mmsi: g.mmsi, flag: g.flag, sanctioned_by: [...g.sanc],
       first: items.at(-1).date, last: items[0].date, items };
   }).sort((a, b) => b.count - a.count || (a.last < b.last ? 1 : -1) || a.name.localeCompare(b.name));
 }
@@ -3282,6 +3328,7 @@ function actorGroups(mentions, from, to) {
 function actorExport(rows, from, to, format) {
   const entities = rows.map((g) => ({
     name: g.name, aliases: g.aliases, type: g.type, nationalities: g.nats, roles: g.roles,
+    organisations: g.orgs || [], imo: g.imo || null, mmsi: g.mmsi || null, flag: g.flag || null, sanctioned_by: g.sanctioned_by || [],
     mentions: g.count, first_seen: g.first, last_seen: g.last,
     appearances: g.items.map((m) => ({ date: m.date, kind: m.kind, title: m.title, role: m.role, basis_sv: m.basis_sv,
       sources: (m.sources || []).map((x) => ({ outlet: x.outlet, title: x.title, url: x.url })) })),
@@ -3289,14 +3336,15 @@ function actorExport(rows, from, to, format) {
   let body; let type; let ext;
   if (format === 'csv') {
     const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const lines = [['namn', 'alias', 'typ', 'nationalitet', 'roller', 'antal', 'forst_sedd', 'senast_sedd', 'kallor'].join(';')];
+    const lines = [['namn', 'alias', 'typ', 'nationalitet', 'roller', 'organisation', 'imo', 'mmsi', 'flagg', 'sanktionerad_av', 'antal', 'forst_sedd', 'senast_sedd', 'kallor'].join(';')];
     for (const e of entities) {
       const urls = [...new Set(e.appearances.flatMap((a) => a.sources.map((x) => x.url)))];
-      lines.push([e.name, e.aliases.join(' | '), e.type, e.nationalities.join(' '), e.roles.join(' '), e.mentions, e.first_seen, e.last_seen, urls.join(' ')].map(cell).join(';'));
+      lines.push([e.name, e.aliases.join(' | '), e.type, e.nationalities.join(' '), e.roles.join(' '), e.organisations.join(' | '),
+        e.imo, e.mmsi, e.flag, e.sanctioned_by.join(' '), e.mentions, e.first_seen, e.last_seen, urls.join(' ')].map(cell).join(';'));
     }
     body = '﻿' + lines.join('\r\n'); type = 'text/csv;charset=utf-8'; ext = 'csv';
   } else {
-    body = JSON.stringify({ schema: 'hotmonitor.actors/1', generated_at: new Date().toISOString(), period: { from, to },
+    body = JSON.stringify({ schema: 'hotmonitor.actors/2', generated_at: new Date().toISOString(), period: { from, to },
       note: 'Aktörer som öppna källor nämner i samband med misstänkt verksamhet. Misstanke är inte skuld; uppgifterna är inte verifierade.',
       entities }, null, 2);
     type = 'application/json'; ext = 'json';
@@ -3362,18 +3410,71 @@ async function viewActors() {
         h('span', { class: 'row-main' },
           h('span', { class: 'row-title' }, g.name),
           h('span', { class: 'row-sub' }, [ACTOR_TYPE[g.type], g.nats.map(countryName).join(', ') || null, g.roles.join(', '),
-            `senast ${dateShort(g.last)}`, g.aliases.length ? `även ${g.aliases.slice(0, 3).join(', ')}` : null].filter(Boolean).join(' · ')),
+            `senast ${dateShort(g.last)}`, g.orgs.length ? g.orgs.join(', ') : null, g.imo ? `IMO ${g.imo}` : null,
+            g.sanctioned_by.length ? `sanktionerad av ${g.sanctioned_by.join(', ')}` : null, g.aliases.length ? `även ${g.aliases.slice(0, 3).join(', ')}` : null].filter(Boolean).join(' · ')),
           more),
         h('span', { class: 'fkit-n' }, String(g.count)));
     })) : emptyState('Inga aktörer i perioden med de valen.'));
     paintBar();
+    if (statements) statements.redraw();
   }
+  const statements = statementSection(data.statements || []);
   draw();
   return frag(head,
     h('p', { class: 'body-sm' }, 'Personer, företag, organisationer och fartyg som öppna källor nämner i samband med misstänkt verksamhet (sabotage, spionage, sanktionsbrott, skuggflottan, påverkan), alla nationaliteter. Välj period och vilka som ska med, och exportera dem för vidare sökning i ett annat system.'),
     h('div', { class: 'actor-tools' }, h('label', { class: 'small' }, 'Från ', inp('from')), h('label', { class: 'small' }, 'Till ', inp('to')), minSel),
-    seg, search, info, exportBar, list,
+    seg, search, info, exportBar, list, statements,
     h('p', { class: 'notice' }, 'Namnen kommer ur rapporteringen och läses ut av AI. De är inte verifierade, och att någon nämns som misstänkt betyder inte att hen är skyldig. Offer, vittnen, journalister och tjänstemän tas inte med. Varje export loggas.'));
+}
+
+// Version 3.75: statements on the record (src/event_meta.py) - who said what,
+// when, with the article - searchable within the chosen period and exported.
+function statementSection(all) {
+  if (!all.length) return null;
+  const list = h('div');
+  const bar = h('div', { class: 'actor-export' });
+  const search = h('input', { type: 'search', class: 'feat-search', placeholder: 'Sök person eller ord i uttalandena …',
+    oninput: () => draw() });
+  function rowsNow() {
+    const q = fnorm(search.value);
+    return all.filter((s) => s.date >= actorUi.from && s.date <= actorUi.to
+      && (!q || fnorm([s.who, s.role, s.quote, s.event_title_sv].join(' ')).includes(q)));
+  }
+  function exportRows(format) {
+    const rows = rowsNow();
+    let body; let type; let ext;
+    if (format === 'csv') {
+      const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      body = '\ufeff' + [['datum', 'vem', 'roll', 'land', 'typ', 'citat', 'handelse', 'kallor'].join(';'),
+        ...rows.map((s) => [s.date, s.who, s.role, s.country, s.kind, s.quote, s.event_title_sv,
+          (s.sources || []).map((x) => x.url).join(' ')].map(cell).join(';'))].join('\r\n');
+      type = 'text/csv;charset=utf-8'; ext = 'csv';
+    } else {
+      body = JSON.stringify({ schema: 'hotmonitor.statements/1', generated_at: new Date().toISOString(),
+        period: { from: actorUi.from, to: actorUi.to }, note: 'Uttalanden ur öppna källor, lästa av AI. Inte verifierat.', statements: rows }, null, 2);
+      type = 'application/json'; ext = 'json';
+    }
+    const url = URL.createObjectURL(new Blob([body], { type }));
+    const a = h('a', { href: url, download: `hotmonitor-uttalanden-${actorUi.from}-${actorUi.to}.${ext}` });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    adminSend('POST', '/api/admin/entities/export', { from: actorUi.from, to: actorUi.to, count: rows.length, format }).catch(() => {});
+  }
+  function draw() {
+    const rows = rowsNow();
+    bar.replaceChildren(h('span', { class: 'small' }, `${rows.length} uttalanden i perioden`),
+      h('button', { class: 'btn', type: 'button', disabled: rows.length ? null : true, onclick: () => exportRows('json') }, 'Exportera (JSON)'),
+      h('button', { class: 'btn', type: 'button', disabled: rows.length ? null : true, onclick: () => exportRows('csv') }, 'CSV'));
+    list.replaceChildren(rows.length ? h('ul', { class: 'fosint-list' }, rows.slice(0, 200).map((s) => h('li', null,
+      h('b', null, `${dateShort(s.date)} – ${s.who}`), s.role ? h('span', { class: 'muted' }, `, ${s.role}`) : null, ': ',
+      h('q', null, s.quote), ' ', h('span', { class: 'muted small' }, `(${STATEMENT_KIND[s.kind] || 'uttalande'}; ${s.event_title_sv || ''})`), ' ',
+      (s.sources || []).map((x) => [externalButton(x.url, { outlet: x.outlet }, x.outlet || 'Källa'), ' '])))) : emptyState('Inga uttalanden i perioden.'));
+  }
+  const sec = h('section', { class: 'section' }, h('h2', { class: 'kicker' }, 'Uttalanden'),
+    h('p', { class: 'small muted' }, 'Vem som sa vad och när, ur morgonrapporternas händelser sedan 28 december 2026. Följer perioden ovan.'),
+    search, bar, list);
+  sec.redraw = draw;
+  return sec;
 }
 
 // ---------------------------------------------------------------- satellite fire (Version 3.18)
@@ -6142,6 +6243,11 @@ function runsSection(runs) {
 // What has changed, newest first. Added to by hand with each change worth
 // telling the admins about.
 const RELEASE_NOTES = [
+  ['2026-12-28', 'Uppgifter om händelserna och nya flöden', [
+    'Varje händelse visar när den hände, vem som pekas ut och av vem, vapen, dödade och skadade samt uttalanden med citat och källa.',
+    'Aktörslistan får organisation, alias, IMO, MMSI, flagg och sanktioner, och uttalandena kan sökas och exporteras.',
+    'Nya flöden: Anadolu, Militarnyi, UK Defence Journal och Euromaidan Press. Politico Europe togs bort.',
+  ]],
   ['2026-12-23', 'Stabilare morgonkörning', [
     'Externa störningar som återkommer varje morgon (begränsningar i Google News, ACLED:s tomma svar, uppslag i OpenStreetMap) markerar inte längre körningen som delvis.',
     'När NASA:s branddata (FIRMS) inte svarar ger morgonkörningen upp efter tre försök i stället för att vänta tills GitHub stoppar den.',

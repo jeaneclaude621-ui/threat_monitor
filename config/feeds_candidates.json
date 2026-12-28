@@ -1,50 +1,10 @@
 {
-  "note": "Candidate RSS feeds, tried by `run_job.py feeds_check` before any goes into feeds.json. No Russian state media and no Telegram. 2026-12-28: removed TVP World, Barents Observer and High North News (404, no official feed), Helsinki Times (403), Kyiv Independent (alt) (404) and Ukrainska Pravda (en) (already in feeds.json); Anadolu tried.",
+  "note": "Candidate RSS feeds, tried by `run_job.py feeds_check` before any goes into feeds.json. No Russian state media and no Telegram. 2026-12-28: removed TVP World, Barents Observer and High North News (404, no official feed), Helsinki Times (403), Kyiv Independent (alt) (404) and Ukrainska Pravda (en) (already in feeds.json); Anadolu tried. 2026-12-28: Militarnyi, UK Defence Journal, Euromaidan Press and Anadolu (europe) moved to feeds.json.",
   "feeds": [
-    {
-      "name": "NRK Urix",
-      "url": "https://www.nrk.no/urix/toppsaker.rss",
-      "lang": "no"
-    },
-    {
-      "name": "Militarnyi (en)",
-      "url": "https://militarnyi.com/en/feed/",
-      "lang": "en"
-    },
-    {
-      "name": "Bellingcat",
-      "url": "https://www.bellingcat.com/feed/",
-      "lang": "en"
-    },
-    {
-      "name": "UK Defence Journal",
-      "url": "https://ukdefencejournal.org.uk/feed/",
-      "lang": "en"
-    },
-    {
-      "name": "The Local Sweden",
-      "url": "https://feeds.thelocal.com/rss/se",
-      "lang": "en"
-    },
-    {
-      "name": "Euromaidan Press",
-      "url": "https://euromaidanpress.com/feed/",
-      "lang": "en"
-    },
-    {
-      "name": "France 24 (alt)",
-      "url": "https://www.france24.com/en/rss",
-      "lang": "en"
-    },
-    {
-      "name": "Anadolu (en, world)",
-      "url": "https://www.aa.com.tr/en/rss/default?cat=world",
-      "lang": "en"
-    },
-    {
-      "name": "Anadolu (en, europe)",
-      "url": "https://www.aa.com.tr/en/rss/default?cat=europe",
-      "lang": "en"
-    }
+    {"name": "NRK Urix", "url": "https://www.nrk.no/urix/toppsaker.rss", "lang": "no"},
+    {"name": "Bellingcat", "url": "https://www.bellingcat.com/feed/", "lang": "en"},
+    {"name": "The Local Sweden", "url": "https://feeds.thelocal.com/rss/se", "lang": "en"},
+    {"name": "France 24 (alt)", "url": "https://www.france24.com/en/rss", "lang": "en"},
+    {"name": "Anadolu (en, world)", "url": "https://www.aa.com.tr/en/rss/default?cat=world", "lang": "en"}
   ]
 }

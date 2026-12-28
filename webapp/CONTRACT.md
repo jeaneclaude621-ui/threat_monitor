@@ -1624,3 +1624,39 @@ These now print `Note:` instead of `!`, so they are kept in the log but not in t
 The following still make a run partial: a "reducerad rapport", the reserve model, a survey call that failed, a feed that failed, and FIRMS that is unreachable. Checked against the warnings stored for the last 10 days: only the 16 Dec morning run (its survey call failed) and the authorities run on 14 Dec (MCF feed timeout) would still be partial.
 
 Tests: `tests/test_fewer_partials.py`.
+
+
+
+## Version 3.75: structured metadata on events, new feeds
+
+The morning report's own model call (no extra calls) gives each event these fields, which `src/event_meta.py` checks in `app_data.enrich_events`:
+
+| Field | Content |
+|---|---|
+| `occurred` | `YYYY-MM-DD`, the day it happened: on or before the report day and at most 60 days earlier, else null. |
+| `attribution` | `{attributed_to, by, by_name, confidence}` or null. `by` is one of regering, underrättelsetjänst, åklagare, polis, militär, internationell organisation, medier, självtillskrivet, ingen. `confidence` is one of bekräftad, sannolik, misstänkt, påstådd, ingen. The key is `attributed_to`, not `actor`, because the worker's guest pseudonymization drops `actor` keys. |
+| `weapons` | At most 6 names, one spelling each (Ch-101 → Kh-101). |
+| `casualties` | `{killed, injured}`, whole numbers or null; null for the whole field when both are null. |
+| `statements` | At most 4 `{who, role, country, date, kind, quote, refs}`. `kind` is one of hot, anklagelse, attribution, förnekelse, besked, varning, krav. `refs` are the event's verified article ids; a statement without one is left out. |
+| `actors` | At most 8 `{name, type, role, nationality, organisation, aliases, basis_sv, sanctioned_by}`. Vessels also have `imo` (7 digits), `mmsi` (9 digits) and `flag`. A name found in none of the event's texts is left out. |
+
+Older events do not have these fields.
+
+**Kept every run.** After the incidents, `event_meta.run_safe()` rebuilds `data/event_meta.json` (`{updated, events, statements}`) from all reports. Then `entities.run_safe()` runs:
+
+- `entities.from_events` takes the actors of events that have `actors` straight from the report and marks those events as read, so the light model reads only the incidents and the older events.
+- `canonical_keys` joins spellings of the same actor through `aliases`.
+- The upload to the app carries `statements` (at most 3000).
+
+**App**
+- The event page has an "Uppgifter" box.
+- `actors` are shown only to admins. `GET /api/reports/:date` removes them for everyone who is not an admin, guests included.
+- The actor page shows organisation, IMO and sanctions, and has a statements list that follows the chosen period and is exported as JSON (`hotmonitor.statements/1`) or CSV.
+- The actor export is now `hotmonitor.actors/2`, with `organisations`, `imo`, `mmsi`, `flag` and `sanctioned_by`.
+
+**Feeds**
+- Politico Europe is out: it has answered 403 since 22 Dec, and Google News still finds Politico.
+- In, all at tier 3: Anadolu Ajansı (Europe desk), Militarnyi, UK Defence Journal and Euromaidan Press.
+- Dead candidates are removed. The new outlets are in `config/outlet_tiers.json`.
+
+Tests: `tests/test_event_meta.py` and `webapp/scripts/auth_test.mjs` (actors are admin-only).

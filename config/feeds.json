@@ -1,5 +1,5 @@
 {
-  "note": "RSS feeds for the hourly monitor's prefilter (src/feed_prefilter.py). Every URL was fetched and parsed on 2026-10-15; reviewed 2026-10-31 (DW's two small feeds out, DW's full feed, the Nordic and Baltic public broadcasters, Politico Europe, Defense News, EUvsDisinfo, Meduza and The Insider in); 2026-11-01 Cornucopia back at its new address, read update by update, and Maritime Executive in. Tier follows config/methodology.json where the outlet is named there; tier_note marks the ones it does not name. Reuters, AP, TT, NATO, Forsvarsmakten, Sakerhetspolisen, FOI and the Government Offices have no working public feed and are left to the web search. 2026-12-02: feeds_check (run_job.py) tried 20 candidates; Svenska Yle, LRT English, Notes from Poland, OSW, Euractiv, Naval News, Breaking Defense and Ukrainska Pravda in.",
+  "note": "RSS feeds for the hourly monitor's prefilter (src/feed_prefilter.py). Every URL was fetched and parsed on 2026-10-15; reviewed 2026-10-31 (DW's two small feeds out, DW's full feed, the Nordic and Baltic public broadcasters, Politico Europe, Defense News, EUvsDisinfo, Meduza and The Insider in); 2026-11-01 Cornucopia back at its new address, read update by update, and Maritime Executive in. Tier follows config/methodology.json where the outlet is named there; tier_note marks the ones it does not name. Reuters, AP, TT, NATO, Forsvarsmakten, Sakerhetspolisen, FOI and the Government Offices have no working public feed and are left to the web search. 2026-12-02: feeds_check (run_job.py) tried 20 candidates; Svenska Yle, LRT English, Notes from Poland, OSW, Euractiv, Naval News, Breaking Defense and Ukrainska Pravda in. 2026-12-28: Politico Europe out (403 since 22 Dec, the site refuses feed readers; Google News still finds it); Anadolu (Europe), Militarnyi, UK Defence Journal and Euromaidan Press in after feeds_check.",
   "feeds": [
     {"name": "SVT Nyheter", "url": "https://www.svt.se/nyheter/rss.xml", "tier": 2, "lang": "sv"},
     {"name": "SVT Utrikes", "url": "https://www.svt.se/nyheter/utrikes/rss.xml", "tier": 2, "lang": "sv"},
@@ -21,7 +21,6 @@
     {"name": "ERR News", "url": "https://news.err.ee/rss", "tier": 2, "lang": "en", "tier_note": "not named in methodology.json; Estonian public broadcaster"},
     {"name": "LSM English", "url": "https://eng.lsm.lv/rss/", "tier": 2, "lang": "en", "tier_note": "not named in methodology.json; Latvian public broadcaster"},
     {"name": "DR Udland", "url": "https://www.dr.dk/nyheder/service/feeds/udland", "tier": 2, "lang": "da", "tier_note": "not named in methodology.json; Danish public broadcaster"},
-    {"name": "Politico Europe", "url": "https://www.politico.eu/feed/", "tier": 2, "lang": "en", "tier_note": "not named in methodology.json"},
     {"name": "Maritime Executive", "url": "https://maritime-executive.com/articles.rss", "tier": 2, "lang": "en", "tier_note": "not named in methodology.json; maritime trade press, shadow fleet and Baltic shipping"},
     {"name": "Defense News Europe", "url": "https://www.defensenews.com/arc/outboundfeeds/rss/category/global/europe/?outputType=xml", "tier": 2, "lang": "en", "tier_note": "not named in methodology.json; defence trade press"},
     {"name": "EUvsDisinfo", "url": "https://euvsdisinfo.eu/feed/", "tier": 2, "lang": "en", "tier_note": "not named in methodology.json; the EU External Action Service's disinformation unit"},
@@ -38,6 +37,10 @@
     {"name": "Euractiv", "url": "https://www.euractiv.com/feed/", "tier": 2, "lang": "en", "tier_note": "not named in methodology.json; EU policy news (added 2026-12-02)"},
     {"name": "Naval News", "url": "https://www.navalnews.com/feed/", "tier": 2, "lang": "en", "tier_note": "not named in methodology.json; naval trade press, Baltic and shadow fleet (added 2026-12-02)"},
     {"name": "Breaking Defense", "url": "https://breakingdefense.com/feed/", "tier": 2, "lang": "en", "tier_note": "not named in methodology.json; defence trade press (added 2026-12-02)"},
-    {"name": "Ukrainska Pravda", "url": "https://www.pravda.com.ua/eng/rss/", "tier": 3, "lang": "en", "tier_note": "not named in methodology.json; Ukrainian press, a party to the war, as Kyiv Independent (added 2026-12-02)"}
+    {"name": "Ukrainska Pravda", "url": "https://www.pravda.com.ua/eng/rss/", "tier": 3, "lang": "en", "tier_note": "not named in methodology.json; Ukrainian press, a party to the war, as Kyiv Independent (added 2026-12-02)"},
+    {"name": "Anadolu Ajansı", "url": "https://www.aa.com.tr/en/rss/default?cat=europe", "tier": 3, "lang": "en", "tier_note": "not named in methodology.json; Turkish state news agency, Europe desk - tier 3 as state-owned (added 2026-12-28)"},
+    {"name": "Militarnyi", "url": "https://militarnyi.com/en/feed/", "tier": 3, "lang": "en", "tier_note": "not named in methodology.json; Ukrainian military news, interested party (added 2026-12-28)"},
+    {"name": "UK Defence Journal", "url": "https://ukdefencejournal.org.uk/feed/", "tier": 3, "lang": "en", "tier_note": "not named in methodology.json; defence news, NATO and naval (added 2026-12-28)"},
+    {"name": "Euromaidan Press", "url": "https://euromaidanpress.com/feed/", "tier": 3, "lang": "en", "tier_note": "not named in methodology.json; Ukrainian, openly pro-Ukrainian - interested party (added 2026-12-28)"}
   ]
 }

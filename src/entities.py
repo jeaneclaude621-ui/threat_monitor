@@ -155,6 +155,82 @@ def clean(a: dict, by_ref: dict) -> dict:
             "kind": item["kind"], "title": item["title"][:200], "sources": item["sources"][:3]}
 
 
+# ------------------------------------------------------------------ from the morning report
+EXTRA = ("organisation", "aliases", "imo", "mmsi", "flag", "sanctioned_by")
+
+
+def from_events(state: dict) -> int:
+    """Version 3.75: the morning report names an event's actors itself
+    ("actors", checked by event_meta.clean). Those events are taken from
+    the report and marked read, so the light model reads only the
+    incidents and the older events - no extra calls."""
+    from blocklist import blocked
+    seen = {(m["item"], m["key"]) for m in state["mentions"]}
+    today = datetime.now().date().isoformat()
+    found = 0
+    for f in sorted(OUTPUT_DIR.glob("*_report_data.json")):
+        try:
+            rep = json.loads(f.read_text(encoding="utf-8"))
+        except ValueError:
+            continue
+        day = f.name[:10]
+        for n, e in enumerate(rep.get("events") or []):
+            item = f"ev:{e.get('id') or f'{day}-e{n + 1}'}"
+            if "actors" not in e or item in state["done"]:
+                continue
+            arts = [a for a in e.get("articles") or [] if isinstance(a, dict) and a.get("url")
+                    and not blocked(a.get("url"), a.get("outlet"))]
+            srcs = [_src(a.get("outlet"), a.get("title"), a["url"]) for a in arts][:3]
+            for a in e.get("actors") or []:
+                name = a.get("name") or ""
+                if not srcs or not key(name) or generic(name) or (item, key(name)) in seen:
+                    continue
+                if key(name) in {"russia", "russian federation", "kremlin", "ukraine", "belarus", "china", "iran"}:
+                    continue
+                m = {"name": name, "key": key(name), "type": a.get("type") if a.get("type") in TYPES else "organisation",
+                     "role": a.get("role") if a.get("role") in ROLES else "kopplad", "nationality": a.get("nationality"),
+                     "basis_sv": (a.get("basis_sv") or "")[:300], "item": item, "date": day, "kind": "event",
+                     "title": (e.get("title_sv") or e.get("title") or "")[:200], "sources": srcs}
+                for k in EXTRA:
+                    if a.get(k):
+                        m[k] = a[k]
+                state["mentions"].append(m)
+                seen.add((item, m["key"]))
+                found += 1
+            state["done"][item] = today
+    if found:
+        print(f"  Entities: {found} mentions from the morning report's own actor lists")
+    return found
+
+
+def canonical_keys(mentions: list) -> dict:
+    """One key per actor across spellings: names joined by an alias
+    ("Ch-101"/"Kh-101", "Nizhny"/"Nizhniy") share the most named key."""
+    parent = {}
+
+    def find(k):
+        parent.setdefault(k, k)
+        while parent[k] != k:
+            parent[k] = parent[parent[k]]
+            k = parent[k]
+        return k
+    for m in mentions:
+        find(m["key"])
+        for a in m.get("aliases") or []:
+            if key(a) and not generic(a):
+                parent[find(key(a))] = find(m["key"])
+    count = Counter(m["key"] for m in mentions)
+    groups = {}
+    for k in parent:
+        groups.setdefault(find(k), []).append(k)
+    out = {}
+    for ks in groups.values():
+        best = max(ks, key=lambda k: (count.get(k, 0), -len(k)))
+        for k in ks:
+            out[k] = best
+    return out
+
+
 # ------------------------------------------------------------------ runs
 def load() -> dict:
     if PATH.exists():
@@ -203,9 +279,19 @@ def read(state: dict, max_calls: int) -> dict:
 
 
 def payload(state: dict) -> dict:
-    return {"date": datetime.now().date().isoformat(), "updated": state.get("updated"),
-            "note": "Aktörer som öppna källor nämner i samband med misstänkt verksamhet. Misstanke är inte skuld; inte verifierat.",
-            "mentions": sorted((m for m in state["mentions"] if not generic(m["name"])), key=lambda m: (m["date"], m["item"]), reverse=True)}
+    ms = [m for m in state["mentions"] if not generic(m["name"])]
+    canon = canonical_keys(ms)
+    ms = [{**m, "key": canon.get(m["key"], m["key"])} for m in ms]
+    out = {"date": datetime.now().date().isoformat(), "updated": state.get("updated"),
+           "note": "Aktörer som öppna källor nämner i samband med misstänkt verksamhet. Misstanke är inte skuld; inte verifierat.",
+           "mentions": sorted(ms, key=lambda m: (m["date"], m["item"]), reverse=True)}
+    # Version 3.75: the statements on the record, for the admin page and its export.
+    try:
+        meta = json.loads((DATA_DIR / "event_meta.json").read_text(encoding="utf-8"))
+        out["statements"] = meta.get("statements", [])[:3000]
+    except (FileNotFoundError, ValueError):
+        out["statements"] = []
+    return out
 
 
 def push(state: dict) -> bool:
@@ -225,6 +311,7 @@ def stats(state: dict = None) -> list:
 
 def run(max_calls: int = MAX_CALLS_RUN):
     state = load()
+    from_events(state)
     read(state, max_calls)
     save(state)
     push(state)

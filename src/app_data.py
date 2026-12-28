@@ -10,6 +10,8 @@ an event with none of those is marked "unverified".
 import hashlib
 import re
 
+import event_meta  # Version 3.75: the events' structured metadata
+
 OLD_STORY_DAYS = 14   # an article older than this before the report is not a source for it
 from urllib.parse import urlsplit, urlunsplit
 
@@ -385,6 +387,13 @@ def enrich_events(events: list, report_date: str, search_results: list = None,
         ev["articles"] = [a for a in clean if not (a["id"] in seen or seen.add(a["id"]))]
         if "known_sv" in ev:
             ev["known_sv"] = known_with_refs(ev.get("known_sv"), ref_ids)
+        # Version 3.75: when, by whom, with what, who said what, who is involved.
+        hay = " ".join(filter(None, [ev.get("title"), ev.get("detail"), ev.get("summary_sv"), ev.get("title_sv")]
+                              + [k.get("text") if isinstance(k, dict) else k for k in ev.get("known_sv") or []]
+                              + [a.get("title") for a in ev["articles"]] + [a.get("summary_sv") for a in ev["articles"]]
+                              + list(texts.values())))
+        if any(k in ev for k in event_meta.KEYS):
+            event_meta.clean(ev, report_date, {r: i for r, i in ref_ids.items() if i in {a["id"] for a in ev["articles"]}}, hay)
         ev["independent_sources"] = independent_sources(
             [{**a, "text": texts.get(a["id"], "")} for a in ev["articles"]])
         apply_credibility(ev)
@@ -466,11 +475,13 @@ SWEEP_EVENT_FIELDS = """Each event also carries, for the Swedish web app:
       "relation": "bekräftar" | "motsäger" | "tillför" | null - how it
       relates to the other articles on the event}. "ref" is the article's
      ref in the list above, copied exactly (e.g. "A12"); cite only
-     articles from that list."""
+     articles from that list.
+""" + event_meta.FIELDS_PROMPT
 
 SWEEP_EVENT_JSON = """{"title": "...", "detail": "...", "sources": "...", "score": 0,
      "title_sv": "...", "summary_sv": "...", "topics": ["..."], "countries": ["..."],
      "places": [{"name": "...", "country": "XX"}], "known_sv": ["..."], "unknown_sv": ["..."], "thread_id": "...", "direction": "...",
+     """ + event_meta.FIELDS_JSON + """
      "articles": [{"ref": "A1", "outlet": "...", "title": "...", "tier": 1,
                    "published": "...", "summary_sv": "...", "relation": "..."}]}"""
 

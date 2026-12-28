@@ -47,6 +47,9 @@ class MockD1 {
       async first() {
         if (/^SELECT COUNT\(\*\) AS n FROM users/.test(sql)) return { n: db.users.size };
         if (/FROM users WHERE email = \?/.test(sql)) return db.users.get(args[0]) || null;
+        if (/FROM reports WHERE date = \?/.test(sql)) {
+          return { data: JSON.stringify({ date: args[0], events: [{ id: 'e1', attribution: { attributed_to: 'GRU' }, actors: [{ name: 'Ivan Petrov' }] }] }) };
+        }
         return null;
       },
       async run() {
@@ -191,6 +194,15 @@ r = await call('/api/me', { envOver: { ...pub, ACCESS_AUD: `other-aud, ${AUD}` }
 expect('ACCESS_AUD lists several apps', r.body.role, 'reader');
 r = await call('/login');
 expect('/login back to the app', r.status, 302);
+
+// Version 3.75: an event's named actors stay with the admins.
+r = await call('/api/reports/2026-12-28', { envOver: pub });
+expect('guest: no actors in the report', JSON.stringify(r.body.events[0].actors), undefined);
+expect('guest: attribution kept', r.body.events[0].attribution && r.body.events[0].attribution.attributed_to, 'GRU');
+r = await call('/api/reports/2026-12-28', { token: await sign({ ...base, email: 'reader@example.com' }) });
+expect('reader: no actors in the report', JSON.stringify(r.body.events[0].actors), undefined);
+r = await call('/api/reports/2026-12-28', { token: await sign({ ...base, email: 'admin.one@example.org' }) });
+expect('admin: actors in the report', r.body.events[0].actors && r.body.events[0].actors[0].name, 'Ivan Petrov');
 
 const scrubbed = _test.pseudonymize({
   events: [{ operator: { trace: [{ operator: 'a@x.org' }, { operator: 'B@x.org' }, { operator: 'a@x.org' }] } }],
