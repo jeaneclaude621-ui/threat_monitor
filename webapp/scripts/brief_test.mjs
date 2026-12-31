@@ -2,7 +2,7 @@
 // The weekly brief's checks (Version 3.59): the period, what is kept of the
 // app's choices, and that the PDF ingest refuses what is not a PDF.
 //   node scripts/brief_test.mjs
-import { cyberLevel, isCyber, SECTION_KEYS, checkPeriod, cleanSpec, ingestBrief, createBrief, getBrief, exportBrief, BriefError, GUEST_BRIEFS_PER_DAY } from '../src/brief.js';
+import { cyberLevel, isCyber, eventFacts, SECTION_KEYS, checkPeriod, cleanSpec, ingestBrief, createBrief, getBrief, exportBrief, BriefError, GUEST_BRIEFS_PER_DAY } from '../src/brief.js';
 
 let pass = 0, fail = 0;
 const expect = (name, got, want) => {
@@ -37,6 +37,16 @@ expect('sanctions are not cyber', isCyber('EU enas om sanktionspaket', ['Sanktio
 expect('cyber is a section the spec keeps', SECTION_KEYS.includes('cyber'), true);
 expect('a cyber item keeps its level', cleanSpec({ ...{ from: '2026-11-26', to: '2026-12-02' }, sections: { cyber: { mode: 'med', items: [
   { id: 'c1', date: '2026-12-01', title: 'Angrepp', text: 'x', value: 7, tags: ['Cybernivå 7: fysisk verkan, utpekad aktör'] }] } } }).sections.cyber.items[0].value, 7);
+
+// Version 3.75: statements and the events' facts.
+expect('statements is a section the spec keeps', SECTION_KEYS.includes('statements'), true);
+expect('event facts in one line', eventFacts({ date: '2026-12-28', occurred: '2026-12-26',
+  attribution: JSON.stringify({ attributed_to: 'Ryssland', confidence: 'bekräftad', by_name: 'polska åklagare' }),
+  weapons: JSON.stringify(['Geran-5']), casualties: JSON.stringify({ killed: 2, injured: null }) }),
+'inträffade 26 dec; utpekad: Ryssland (bekräftad), enligt polska åklagare; vapen: Geran-5; 2 dödade');
+expect('no facts, empty line', eventFacts({ date: '2026-12-28', occurred: '2026-12-28' }), '');
+expect('the spec keeps facts', cleanSpec({ from: '2026-12-22', to: '2026-12-28', sections: { events: { mode: 'med', items: [
+  { id: 'e1', date: '2026-12-28', title: 'Drönare', facts: 'vapen: Geran-5' }] } } }).sections.events.items[0].facts, 'vapen: Geran-5');
 
 const item = (i, extra = {}) => ({ id: `e${i}`, date: '2026-12-01', title: `Händelse ${i}`, text: 'Text', refs: [
   { outlet: 'Reuters', title: 'T', url: 'https://www.reuters.com/x', date: '2026-12-01' },

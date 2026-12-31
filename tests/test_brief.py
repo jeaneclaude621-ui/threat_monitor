@@ -116,3 +116,42 @@ def test_cyber_slide_in_the_presentation(tmp_path, monkeypatch):
     z = zipfile.ZipFile(io.BytesIO(data))
     xml = "".join(z.read(n).decode("utf-8", "ignore") for n in z.namelist() if n.startswith("ppt/slides/slide"))
     assert "Cyberbedömning" in xml and "Cybernivå 7" in xml
+
+
+STATEMENTS = {"mode": "med", "image": False, "articles": True, "items": [
+    {"id": "st-2026-12-28-e1-0", "date": "2026-12-27", "title": "Władysław Kosiniak-Kamysz, Polens försvarsminister",
+     "text": "Every such incident is a test of our readiness.", "tags": ["Varning", "Drönare i Polen"], "score": 8,
+     "refs": [{"outlet": "Notes from Poland", "title": "Drone", "url": "https://notesfrompoland.com/st-1", "date": "2026-12-27"}]}]}
+
+
+def test_statements_and_facts_in_the_pdf():
+    """Version 3.75: Uttalanden on page 2, quoted; an event's facts under its title."""
+    spec = json.loads(json.dumps(SPEC))
+    spec["sections"]["statements"] = STATEMENTS
+    first = spec["sections"]["events"]["items"][0]
+    first["facts"] = "utpekad: Ryssland (bekräftad); vapen: Geran-5"
+    keyed = brief.keyed_items(spec)
+    prompt = brief.model_prompt(spec, keyed)
+    assert "Uppgifter: utpekad: Ryssland" in prompt and "inte fakta" in prompt
+    doc, _ = brief.render(spec, keyed, brief.fallback_synthesis(spec, keyed), brief.P1[0], brief.P2[0], brief.P3[0], {"made": "x"})
+    assert "Uttalanden" in doc and "test of our readiness" in doc and "Varning" in doc
+    assert "vapen: Geran-5" in doc and "https://notesfrompoland.com/st-1" in doc
+
+
+def test_statements_slide_in_the_presentation(tmp_path, monkeypatch):
+    import io
+    import zipfile
+    import pytest
+    try:
+        brief.chrome()
+    except RuntimeError:
+        pytest.skip("no Chrome for the map")
+    monkeypatch.setenv("BRIEF_NO_MODEL", "1")
+    spec = json.loads(json.dumps(SPEC))
+    spec["sections"]["statements"] = STATEMENTS
+    spec["format"] = "pptx"
+    data, slides, _, _ = brief.build(spec, tmp_path)
+    z = zipfile.ZipFile(io.BytesIO(data))
+    xml = "".join(z.read(n).decode("utf-8", "ignore") for n in z.namelist() if n.startswith("ppt/slides/slide"))
+    assert "Uttalanden" in xml and "test of our readiness" in xml
+

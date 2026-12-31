@@ -1660,3 +1660,24 @@ Older events do not have these fields.
 - Dead candidates are removed. The new outlets are in `config/outlet_tiers.json`.
 
 Tests: `tests/test_event_meta.py` and `webapp/scripts/auth_test.mjs` (actors are admin-only).
+
+
+
+## Version 3.76: statements and event facts in the weekly brief
+
+- **Source:** `briefSource` (webapp/src/brief.js) also reads the events' `occurred`, `attribution`, `weapons`, `casualties` and `statements`.
+- **Statements:** each statement becomes an item in the new section `statements` ("Uttalanden"):
+  - `title` is who and their role, and `text` is the quote;
+  - `tags` holds the kind (Hot, Varning …) and the event's title;
+  - `refs` are the statement's own articles.
+- **Event facts:** an event item gets `facts`, one line made by `eventFacts`: inträffade, utpekad, vapen, dödade/skadade. `cleanSpec` keeps `facts`.
+- **App:** `SECTION_KEYS`, `BRIEF_SECTIONS` (selected by default, `med`) and `BRIEF_DEFAULT_MODE`.
+- **PDF (src/brief.py):**
+  - `SECTION_LABEL` and `PAGE2` (after Cyberbedömning) and `DEFAULT_MODES` have the new section;
+  - each statement is shown as a quote with its kind;
+  - an event's facts are shown under its title;
+  - the model prompt has the facts, and statements are marked as quotes, not facts.
+- **Presentation (src/brief_deck.py):** an "Uttalanden" slide.
+- **Data:** statements exist from 28 Dec 2026 onward.
+
+Tests: `webapp/scripts/brief_test.mjs` and `tests/test_brief.py`.

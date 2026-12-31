@@ -17,6 +17,8 @@ export const AREAS = [
 ];
 
 export const FEATURES = [
+  { id: 'uttalanden-veckorapport', area: 'arkiv', title: 'Uttalanden och händelseuppgifter i veckoorienteringen', href: '#/veckorapport', added: '2026-12-31',
+    desc: 'Veckoorienteringen har ett nytt avsnitt, Uttalanden: vem som sa vad och när under perioden, med citat och källa. Det är valt som standard och kan väljas bort. Händelserna får en rad med uppgifter: när det hände, vem som pekas ut, vapen och döda. Detsamma gäller presentationen.', keywords: 'veckoorientering veckorapport pdf uttalanden citat uppgifter attribution vapen' },
   { id: 'handelse-uppgifter', area: 'rapport', title: 'Uppgifter om varje händelse: när, vem, vapen, döda och uttalanden', href: '#/', added: '2026-12-28',
     desc: 'Händelserna i morgonrapporten får en ny ruta, Uppgifter. Där står när det faktiskt hände (inte bara när det rapporterades), vem som pekas ut och av vem, vilka vapen som nämns, dödade och skadade, samt uttalanden med citat och källa. Administratörer ser också vilka personer, företag och fartyg som är inblandade. Uppgifterna sparas vid varje körning.', keywords: 'uppgifter metadata datum inträffade attribution utpekad vapen döda skadade uttalanden citat' },
   { id: 'aktorer-uttalanden', area: 'admin', title: 'Aktörer: organisation, IMO, flagg, sanktioner och uttalanden', href: '#/aktorer', added: '2026-12-28', admin: true,

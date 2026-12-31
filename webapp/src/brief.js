@@ -43,7 +43,7 @@ async function sha256(text) {
 }
 const mayRead = (row, who) => row && (row.email === GUEST_OWNER || row.shared === 1 || (!isGuest(who) && (row.email === who.email || who.role === 'admin')));
 const STALE_MS = 25 * 60000;                  // a run that never reported back
-export const SECTION_KEYS = ['index', 'events', 'cyber', 'updates', 'assessment', 'courses', 'authorities', 'incidents', 'forces', 'strikes', 'narratives'];
+export const SECTION_KEYS = ['index', 'events', 'cyber', 'statements', 'updates', 'assessment', 'courses', 'authorities', 'incidents', 'forces', 'strikes', 'narratives'];
 const MODES = new Set(['med', 'fokus', 'ut']);
 
 export class BriefError extends Error {
@@ -99,7 +99,10 @@ export async function briefSource(env, from, to) {
          json_extract(e.value, '$.score') AS score, json_extract(e.value, '$.direction') AS direction,
          json_extract(e.value, '$.countries') AS countries, json_extract(e.value, '$.topics') AS topics,
          json_extract(e.value, '$.places') AS places, json_extract(e.value, '$.known_sv') AS known,
-         json_extract(e.value, '$.unknown_sv') AS unknown, json_extract(e.value, '$.articles') AS articles
+         json_extract(e.value, '$.unknown_sv') AS unknown, json_extract(e.value, '$.articles') AS articles,
+         json_extract(e.value, '$.occurred') AS occurred, json_extract(e.value, '$.attribution') AS attribution,
+         json_extract(e.value, '$.weapons') AS weapons, json_extract(e.value, '$.casualties') AS casualties,
+         json_extract(e.value, '$.statements') AS statements
        FROM reports r, json_each(r.data, '$.events') e WHERE r.date BETWEEN ? AND ? ORDER BY r.date, e.key`, from, to),
     q(`SELECT id, ts, thread_label, title_sv, summary_sv, outlets FROM updates
        WHERE ts >= ? AND ts < ? ORDER BY ts DESC LIMIT 150`, `${from}T00:00:00`, toEnd),
@@ -126,8 +129,20 @@ export async function briefSource(env, from, to) {
     };
   });
 
-  // Dygnets händelser.
+  // Dygnets händelser, with their facts (Version 3.75), and the statements
+  // on the record as their own section.
+  sections.statements = [];
   sections.events = evs.results.map((e) => {
+    const arts = parse(e.articles, []) || [];
+    (parse(e.statements, []) || []).forEach((s, n) => {
+      if (!s || !s.who || !s.quote) return;
+      const ids = new Set(Array.isArray(s.refs) ? s.refs : []);
+      sections.statements.push({
+        id: `st-${e.id}-${n}`, date: s.date || e.date, title: clip(`${s.who}${s.role ? `, ${s.role}` : ''}`, 200),
+        text: clip(s.quote, 400), tags: [STATEMENT_KIND[s.kind] || 'Uttalande', clip(e.title_sv || e.title, 110)],
+        countries: s.country ? [s.country] : [], score: e.score, refs: refs(arts.filter((a) => a && ids.has(a.id)), e.date, 3),
+      });
+    });
     const known = parse(e.known, []) || [];
     const unknown = parse(e.unknown, []) || [];
     const places = parse(e.places, []) || [];
@@ -138,9 +153,11 @@ export async function briefSource(env, from, to) {
       places: places.slice(0, 3).map((p) => p && p.name).filter(Boolean),
       known: known.slice(0, 4).map((k) => clip(k && (k.text || k), 300)).filter(Boolean),
       unknown: unknown.slice(0, 3).map((k) => clip(k, 300)).filter(Boolean),
-      refs: refs(parse(e.articles, []), e.date, 8),
+      refs: refs(arts, e.date, 8),
+      facts: eventFacts(e),
     };
   });
+  sections.statements.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (b.score || 0) - (a.score || 0)));
   // Also reported: the reports' shorter items, after the events (no score).
   for (const a of also.results) {
     if (!a.title_sv) continue;
@@ -298,6 +315,24 @@ export async function briefSource(env, from, to) {
   return { from, to, days, reports: reps.results.length, courses_changed: coursesChanged, incidents_before: incidentsBefore, sections };
 }
 
+// Version 3.75: an event's facts in one line, and the statement kinds.
+const STATEMENT_KIND = { hot: 'Hot', anklagelse: 'Anklagelse', attribution: 'Utpekande', 'förnekelse': 'Förnekelse', besked: 'Besked', varning: 'Varning', krav: 'Krav' };
+const SV_MONTHS = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+const svDay = (d) => (DATE_RE.test(d || '') ? `${Number(d.slice(8, 10))} ${SV_MONTHS[Number(d.slice(5, 7)) - 1]}` : '');
+export function eventFacts(e) {
+  const out = [];
+  if (e.occurred && e.occurred !== e.date) out.push(`inträffade ${svDay(e.occurred)}`);
+  const a = parse(e.attribution, null);
+  if (a && a.attributed_to) {
+    out.push(`utpekad: ${a.attributed_to}${a.confidence && a.confidence !== 'ingen' ? ` (${a.confidence})` : ''}${a.by_name ? `, enligt ${a.by_name}` : ''}`);
+  }
+  const w = parse(e.weapons, []) || [];
+  if (w.length) out.push(`vapen: ${w.slice(0, 4).join(', ')}`);
+  const c = parse(e.casualties, null);
+  if (c && (c.killed || c.injured)) out.push([c.killed ? `${c.killed} dödade` : null, c.injured ? `${c.injured} skadade` : null].filter(Boolean).join(', '));
+  return clip(out.join('; '), 300);
+}
+
 // Version 3.72: Cyberbedömning. A cyber item's level on the threat index's
 // cyber scale (config/methodology.json, index_anchors), read from its own
 // text: the effect decides, and only an attributed attack reaches the band
@@ -369,6 +404,7 @@ export function cleanSpec(b) {
       places: (Array.isArray(it.places) ? it.places : []).slice(0, 3).map((x) => str(x, 120)),
       known: (Array.isArray(it.known) ? it.known : []).slice(0, 4).map((x) => str(x, 300)),
       unknown: (Array.isArray(it.unknown) ? it.unknown : []).slice(0, 3).map((x) => str(x, 300)),
+      facts: str(it.facts, 300),
       signs: (Array.isArray(it.signs) ? it.signs : []).slice(0, 6).map((x) => ({ text: str(x && x.text, 200), status: str(x && x.status, 30) })),
       likelihood: str(it.likelihood, 20), score: num(it.score), value: num(it.value), value_30d: num(it.value_30d),
       launched: num(it.launched), destroyed: num(it.destroyed), lat: num(it.lat), lon: num(it.lon), focus: !!it.focus,

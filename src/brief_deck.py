@@ -289,6 +289,19 @@ def build_deck(spec, keyed, syn, work: Path):
                 paras.append([(r["tags"][0], {"size": 13, "color": RED})])
         _text(s, 0.6, 1.6, 12.1, 5.3, paras, spacing=1.1)
 
+    # 6c Uttalanden (Version 3.75): who said what, quoted, with the source
+    st, _ = _items(spec, "statements")
+    if st:
+        s = _frame(prs, "Uttalanden", "Citerade uttalanden under perioden, inte fakta", period, nxt())
+        paras = []
+        for r in st[:4]:
+            paras.append([(r.get("title") or "", {"bold": True, "size": 15, "space": 10}),
+                          (f"  {r['tags'][0]}" if r.get("tags") else "", {"size": 12, "color": RED}),
+                          (_cites(refs, [r]), {"size": 11, "color": AMBER})])
+            if r.get("text"):
+                paras.append([(f"”{B.clip(r['text'], 180)}”", {"size": 13})])
+        _text(s, 0.6, 1.6, 12.1, 5.3, paras, spacing=1.1)
+
     # 7 Russian narratives: claims, never sources
     nar, _ = _items(spec, "narratives")
     if nar:

@@ -44,12 +44,12 @@ PUBLIC = ROOT / "webapp" / "public"
 MAX_PAGES = 3
 SCALE = ["Bekräftat", "Mycket sannolikt", "Sannolikt", "Möjligt", "Osannolikt", "Mycket osannolikt"]
 SECTION_LABEL = {
-    "index": "Hotindex", "events": "Händelser under perioden", "cyber": "Cyberbedömning", "updates": "Löpande", "assessment": "Bedömningar under perioden",
+    "index": "Hotindex", "events": "Händelser under perioden", "cyber": "Cyberbedömning", "statements": "Uttalanden", "updates": "Löpande", "assessment": "Bedömningar under perioden",
     "courses": "Handlingsalternativ", "authorities": "Myndigheter och Nato", "incidents": "Incidenter i Europa",
     "forces": "Styrkor: anfall mot ryska baser", "strikes": "Anfall mot Ukraina", "narratives": "Ryska narrativ och vilseledning",
 }
 # Page 2's order; index goes on page 1, courses on page 3.
-PAGE2 = ["events", "cyber", "incidents", "forces", "strikes", "authorities", "updates", "assessment", "narratives"]
+PAGE2 = ["events", "cyber", "statements", "incidents", "forces", "strikes", "authorities", "updates", "assessment", "narratives"]
 AUDIENCE = {
     "egen": "egen läsning: fullständig men kort",
     "ledning": "ledningen: slutsatser först, korta meningar, inga detaljer som inte påverkar beslut",
@@ -175,6 +175,10 @@ def model_prompt(spec, keyed) -> str:
             extra += " Ryska inlägg (påståenden): " + " | ".join(f"{q.get('where')}: {q.get('quote_sv') or q.get('quote')}" for q in it["quotes"][:2])
         if sec == "cyber" and it.get("tags"):
             extra += f" {it['tags'][0]} (cyberskalan: verkan avgör, utpekat krävs)."
+        if it.get("facts"):
+            extra += f" Uppgifter: {it['facts']}."
+        if sec == "statements" and it.get("tags"):
+            extra += f" {it['tags'][0]} (uttalande, citerat - återge som uttalande, inte fakta)."
         if it.get("signs"):
             extra += " Indikatorer: " + "; ".join(f"{s['text']} ({s['status']})" for s in it["signs"][:4])
         focus = " [FOKUS]" if it.get("focus") or spec["sections"][sec]["mode"] == "fokus" else ""
@@ -562,10 +566,14 @@ def render(spec, keyed, syn, lv1, lv2, lv3, meta) -> str:
                     + (f', <a href="{esc(q["url"])}">{esc(short_url(q["url"]))}</a>' if q.get("url") else "") + "</span></div>"
                     for q in it["quotes"][: (2 if fok else 1)])
             level = ""
-            if sec == "cyber" and it.get("tags"):
+            if sec in ("cyber", "statements") and it.get("tags"):
                 level = f' <span class="lvl">{esc(it["tags"][0])}</span>'
+            if sec == "statements" and it.get("text"):
+                # Version 3.75: the quote itself, always - it is the item.
+                text = f'<div class="q">”{esc(clip(it["text"], 240 if fok else 160))}”</div>'
+            facts = f'<span class="d small">{esc(it["facts"])}</span>' if sec == "events" and it.get("facts") else ""
             rows.append(f'<div class="it"><span><span class="t">{esc(it.get("title"))}</span>{level} <span class="d">· {sv_date(it.get("date"))}</span>'
-                        f'{refs.cite(it.get("refs"), nref)}</span>{text}{quotes}</div>')
+                        f'{refs.cite(it.get("refs"), nref)}</span>{facts}{text}{quotes}</div>')
         more = len(items) - cap
         extra = ""
         if sec == "incidents" and spec.get("incidents_before") is not None:
@@ -574,6 +582,8 @@ def render(spec, keyed, syn, lv1, lv2, lv3, meta) -> str:
             extra = ' <span class="d small">(ryska påståenden, inte källor)</span>'
         if sec == "cyber":
             extra = ' <span class="d small">(nivå enligt cyberskalan, läst ur texten)</span>'
+        if sec == "statements":
+            extra = ' <span class="d small">(citerade uttalanden, inte fakta)</span>'
         p2.append(f'<div class="sec"><h3>{esc(SECTION_LABEL[sec])}{" · fokus" if fok else ""}{extra}</h3>{"".join(rows)}'
                   + (f'<p class="meta">+ {more} till i appen.</p>' if more > 0 else "") + "</div>")
 
@@ -764,7 +774,7 @@ def run(brief_id: str) -> int:
 
 
 DEFAULT_MODES = {   # the app's own defaults (webapp/public/app.js, viewBrief)
-    "index": ("med", True), "events": ("fokus", True), "cyber": ("med", False), "incidents": ("med", True), "forces": ("med", True),
+    "index": ("med", True), "events": ("fokus", True), "cyber": ("med", False), "statements": ("med", False), "incidents": ("med", True), "forces": ("med", True),
     "strikes": ("med", True), "authorities": ("med", False), "courses": ("med", False),
 }
 

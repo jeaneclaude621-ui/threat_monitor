@@ -2438,6 +2438,7 @@ const BRIEF_SECTIONS = [
   { key: 'index', label: 'Hotindex och prognos', page: 1, image: 'Diagram över perioden', pick: 99, hint: 'Indexet varje dag. Hamnar på sida 1.' },
   { key: 'events', label: 'Händelser under perioden', page: 2, image: 'Karta', pick: 6, hint: 'Alla händelser från periodens morgonrapporter, varje dag, och det som även rapporterades. Högst trovärdighet först; byt till datumordning nedan.' },
   { key: 'cyber', label: 'Cyberbedömning', page: 2, image: null, pick: 5, hint: 'Periodens cyberangrepp och myndigheternas cyberbesked, var och en med nivå enligt hotindexets cyberskala: verkan avgör, och bara ett utpekat angrepp når sin verkans band. Nivån läses ur texten och är preliminär.' },
+  { key: 'statements', label: 'Uttalanden', page: 2, image: null, pick: 5, hint: 'Vem som sa vad och när under perioden: hot, anklagelser, utpekanden, förnekelser och besked, med citat och källa. Händelsernas uppgifter (när det hände, vem som pekas ut, vapen, döda) följer med händelserna. Finns från 28 december 2026.' },
   { key: 'incidents', label: 'Incidenter i Europa', page: 2, image: 'Karta', pick: 5, hint: 'Sabotage, drönare, kablar, spionage och GPS-störning.' },
   { key: 'forces', label: 'Styrkor: anfall mot ryska baser', page: 2, image: 'Karta', pick: 4, hint: 'Nätternas anfall mot baser och andra mål i Ryssland.' },
   { key: 'strikes', label: 'Anfall mot Ukraina', page: 2, image: 'Diagram per natt', pick: 99, hint: 'Avfyrade och nedskjutna drönare och robotar per natt.' },
@@ -2447,7 +2448,7 @@ const BRIEF_SECTIONS = [
   { key: 'narratives', label: 'Ryska narrativ och vilseledning', page: 2, image: null, pick: 3, hint: 'Den större sammanfattningen av ryska narrativ med citerade inlägg, och påståenden som rapporten pekat ut. Citaten står som påståenden med kanal och länk, aldrig som källa.' },
   { key: 'courses', label: 'Handlingsalternativ', page: 3, image: null, pick: 99, hint: 'Rysslands handlingsalternativ och indikatorerna. Hamnar på sida 3.' },
 ];
-const BRIEF_DEFAULT_MODE = { index: 'med', events: 'fokus', cyber: 'med', incidents: 'med', forces: 'med', strikes: 'med', authorities: 'med', updates: 'ut', assessment: 'ut', narratives: 'ut', courses: 'med' };
+const BRIEF_DEFAULT_MODE = { index: 'med', events: 'fokus', cyber: 'med', statements: 'med', incidents: 'med', forces: 'med', strikes: 'med', authorities: 'med', updates: 'ut', assessment: 'ut', narratives: 'ut', courses: 'med' };
 const FOCUS_AREAS = [
   { id: 'ostersjon', label: 'Östersjön', words: ['östersjö', 'baltic', 'finska viken', 'gotland', 'kaliningrad', 'bornholm', 'skuggflott', 'shadow fleet'] },
   { id: 'sverige', label: 'Sverige', cc: ['SE'], words: ['sverige', 'svensk', 'swed', 'gotland', 'stockholm'] },
@@ -2739,7 +2740,7 @@ function briefSectionsStep(b, draw) {
           h('span', { class: `chk${on ? ' on' : ''}`, 'aria-hidden': 'true' }, on ? '✓' : ''),
           h('span', { class: 'row-main' },
             h('span', { class: 'row-title' }, it.title),
-            h('span', { class: 'row-sub' }, [dateShort(it.date), s.key === 'cyber' && (it.tags || [])[0] ? it.tags[0] : null, (it.tags || []).includes('Även rapporterat') ? 'även rapporterat' : null,
+            h('span', { class: 'row-sub' }, [dateShort(it.date), (s.key === 'cyber' || s.key === 'statements') && (it.tags || [])[0] ? it.tags[0] : null, s.key === 'events' && it.facts ? it.facts : null, (it.tags || []).includes('Även rapporterat') ? 'även rapporterat' : null,
               (it.quotes || []).length ? `${it.quotes.length} ${it.quotes.length === 1 ? 'citat' : 'citat'}` : null, f >= 2 ? 'fokus' : null, nref ? `${nref} ${nref === 1 ? 'källa' : 'källor'}` : (s.key === 'updates' && (it.refs || []).length ? 'redaktioner utan länk' : null)].filter(Boolean).join(' · '))))];
       })) : null,
     !list.length ? h('p', { class: 'hint' }, 'Inget i det här avsnittet under perioden.') : null,
@@ -2791,6 +2792,7 @@ function briefReview(b, draw) {
         spec.sections.events || spec.sections.incidents ? 'Händelser i fokus' : null,
         spec.sections.strikes ? 'Anfall mot Ukraina, natt för natt' : null,
         spec.sections.cyber ? 'Cyberbedömning med nivå enligt cyberskalan' : null,
+        spec.sections.statements ? 'Uttalanden med citat och källa' : null,
         spec.sections.narratives ? 'Ryska narrativ med citat (påståenden, inte källor)' : null,
         'Vad vi vet, inte vet och bevakar',
         `Källor: omkring ${refs.size} originalartiklar med länk`])) : h('div', { class: 'brief-pages' },
@@ -6243,6 +6245,10 @@ function runsSection(runs) {
 // What has changed, newest first. Added to by hand with each change worth
 // telling the admins about.
 const RELEASE_NOTES = [
+  ['2026-12-31', 'Uttalanden i veckoorienteringen', [
+    'Nytt avsnitt i veckoorienteringen: periodens uttalanden med citat och källa. Valt som standard; kan väljas bort under Underlag.',
+    'Händelserna i veckoorienteringen visar när de hände, vem som pekas ut, vapen och döda.',
+  ]],
   ['2026-12-28', 'Uppgifter om händelserna och nya flöden', [
     'Varje händelse visar när den hände, vem som pekas ut och av vem, vapen, dödade och skadade samt uttalanden med citat och källa.',
     'Aktörslistan får organisation, alias, IMO, MMSI, flagg och sanktioner, och uttalandena kan sökas och exporteras.',
